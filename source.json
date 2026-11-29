@@ -359,6 +359,15 @@
     {
       "versions": [
         {
+          "version": "3.0.36",
+          "buildVersion": "36",
+          "date": "2026-11-29T07:11:47Z",
+          "localizedDescription": "TownCarRemote: drop ampersand and apostrophe from store and Home Screen names (Flare manifest fix)",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.36/TownCarRemote-3.0.36.ipa",
+          "size": 318336,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "3.0.35",
           "buildVersion": "35",
           "date": "2026-11-29T07:08:12Z",
@@ -368,11 +377,11 @@
           "minOSVersion": "26.0"
         }
       ],
-      "name": "F&L's Town Car Remote",
+      "name": "F+L Town Car Remote",
       "bundleIdentifier": "com.mrlttec.towncarremote",
       "developerName": "MrLTTec",
       "subtitle": "Lock, unlock and pop the trunk over Bluetooth.",
-      "localizedDescription": "F&L's Town Car Remote talks to the ESP32 hidden in the 2003 Lincoln Town Car over Bluetooth. Open the app, it finds the car, and you can Lock, Unlock the driver door, Unlock all doors, or pop the Trunk, with a little drawing of the car that shows what happened. Pairing is protected by your own 6-digit PIN. Settings has power saving, a backup Wi-Fi web page, changing the Wi-Fi password, and wireless updates for the ESP32 straight from the Files app. Made by LandonTec. Car bought by Fernando.",
+      "localizedDescription": "F+L Town Car Remote talks to the ESP32 hidden in the 2003 Lincoln Town Car over Bluetooth. Open the app, it finds the car, and you can Lock, Unlock the driver door, Unlock all doors, or pop the Trunk, with a little drawing of the car that shows what happened. Pairing is protected by your own 6-digit PIN. Settings has power saving, a backup Wi-Fi web page, changing the Wi-Fi password, and wireless updates for the ESP32 straight from the Files app. Made by LandonTec. Car bought by Fernando.",
       "iconURL": "https://raw.githubusercontent.com/Thecoolcool7891/MrLTTec-Apps/main/apps/TownCarRemote/icon.png",
       "tintColor": "#C9A24E",
       "category": "utilities",
@@ -384,11 +393,11 @@
           "NSLocalNetworkUsageDescription": "Sends wireless updates to the ESP32 in your Town Car."
         }
       },
-      "version": "3.0.35",
-      "versionDate": "2026-11-29T07:08:12Z",
-      "versionDescription": "Add F&L's Town Car Remote (BLE remote for the Town Car ESP32)",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.35/TownCarRemote-3.0.35.ipa",
-      "size": 318339
+      "version": "3.0.36",
+      "versionDate": "2026-11-29T07:11:47Z",
+      "versionDescription": "TownCarRemote: drop ampersand and apostrophe from store and Home Screen names (Flare manifest fix)",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.36/TownCarRemote-3.0.36.ipa",
+      "size": 318336
     }
   ],
   "news": [
