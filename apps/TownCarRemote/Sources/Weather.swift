@@ -14,10 +14,13 @@ final class WeatherModel: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     @Published var now: Now?
     @Published var problem: String?
+    /// What it's doing right now, shown next to the spinner.
+    @Published var stage = "Getting the weather…"
 
     private let manager = CLLocationManager()
     private var lastFetch = Date.distantPast
-    private var place = ""
+    private var waitingForFix = false
+    private var attempt = 0
 
     override init() {
         super.init()
@@ -30,19 +33,38 @@ final class WeatherModel: NSObject, ObservableObject, CLLocationManagerDelegate 
         guard force || Date().timeIntervalSince(lastFetch) > 600 else { return }
         switch manager.authorizationStatus {
         case .notDetermined:
+            stage = "Waiting for location permission…"
             manager.requestWhenInUseAuthorization()
         case .denied, .restricted:
             problem = "Turn on Location for F+L Remote in Settings to see the weather."
         default:
-            manager.requestLocation()
+            findMe()
+        }
+    }
+
+    private func findMe() {
+        problem = nil
+        if now == nil { stage = "Finding your location…" }
+        waitingForFix = true
+        attempt += 1
+        let thisAttempt = attempt
+        manager.requestLocation()
+        // Don't spin forever: after 15 s use the last known spot, or say what went wrong.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
+            guard let self = self, self.waitingForFix, self.attempt == thisAttempt else { return }
+            self.waitingForFix = false
+            if let last = self.manager.location {
+                self.gotLocation(last)
+            } else if self.now == nil {
+                self.problem = "Couldn't find your location. Tap here to try again."
+            }
         }
     }
 
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
         switch m.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways:
-            problem = nil
-            m.requestLocation()
+            if now == nil || Date().timeIntervalSince(lastFetch) > 600 { findMe() }
         case .denied, .restricted:
             problem = "Turn on Location for F+L Remote in Settings to see the weather."
         default:
@@ -51,22 +73,32 @@ final class WeatherModel: NSObject, ObservableObject, CLLocationManagerDelegate 
     }
 
     func locationManager(_ m: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let loc = locations.last else { return }
-        lastFetch = Date()
-        Task { @MainActor in await self.load(loc) }
+        guard waitingForFix, let loc = locations.last else { return }
+        waitingForFix = false
+        gotLocation(loc)
     }
 
     func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
-        if now == nil { problem = "Couldn't find your location." }
+        guard waitingForFix else { return }
+        waitingForFix = false
+        if let last = m.location {
+            gotLocation(last)
+        } else if now == nil {
+            problem = "Couldn't find your location (\(error.localizedDescription)). Tap here to try again."
+        }
+    }
+
+    private func gotLocation(_ loc: CLLocation) {
+        lastFetch = Date()
+        Task { @MainActor in
+            await self.loadWeather(loc)
+            await self.loadPlace(loc)
+        }
     }
 
     @MainActor
-    private func load(_ loc: CLLocation) async {
-        if let marks = try? await CLGeocoder().reverseGeocodeLocation(loc), let p = marks.first {
-            let city = p.locality ?? p.subAdministrativeArea ?? p.name ?? ""
-            let state = p.administrativeArea ?? ""
-            place = [city, state].filter { !$0.isEmpty }.joined(separator: ", ")
-        }
+    private func loadWeather(_ loc: CLLocation) async {
+        if now == nil { stage = "Loading the weather…" }
         let lat = String(format: "%.2f", loc.coordinate.latitude)
         let lon = String(format: "%.2f", loc.coordinate.longitude)
         let address = "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)"
@@ -74,10 +106,12 @@ final class WeatherModel: NSObject, ObservableObject, CLLocationManagerDelegate 
             + "&daily=temperature_2m_max,temperature_2m_min"
             + "&temperature_unit=fahrenheit&timezone=auto&forecast_days=1"
         guard let url = URL(string: address) else { return }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 15
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await URLSession.shared.data(for: req)
             let r = try JSONDecoder().decode(MeteoReply.self, from: data)
-            now = Now(place: place.isEmpty ? "Your location" : place,
+            now = Now(place: now?.place ?? "Your location",
                       temp: Int(r.current.temperature_2m.rounded()),
                       high: Int((r.daily.temperature_2m_max.first ?? r.current.temperature_2m).rounded()),
                       low: Int((r.daily.temperature_2m_min.first ?? r.current.temperature_2m).rounded()),
@@ -85,9 +119,34 @@ final class WeatherModel: NSObject, ObservableObject, CLLocationManagerDelegate 
                       isDay: r.current.is_day == 1)
             problem = nil
         } catch {
-            if now == nil { problem = "Couldn't load the weather." }
             lastFetch = .distantPast
+            if now == nil {
+                problem = "Couldn't load the weather (\(error.localizedDescription)). Tap here to try again."
+            }
         }
+    }
+
+    /// City name like "Coconut Creek, FL". Done after the weather so a slow lookup never blocks it.
+    @MainActor
+    private func loadPlace(_ loc: CLLocation) async {
+        let name: String? = await withTaskGroup(of: String?.self) { group in
+            group.addTask {
+                guard let marks = try? await CLGeocoder().reverseGeocodeLocation(loc),
+                      let p = marks.first else { return nil }
+                let city = p.locality ?? p.subAdministrativeArea ?? p.name ?? ""
+                let state = p.administrativeArea ?? ""
+                let joined = [city, state].filter { !$0.isEmpty }.joined(separator: ", ")
+                return joined.isEmpty ? nil : joined
+            }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        if let name = name, now != nil { now?.place = name }
     }
 }
 
@@ -178,7 +237,7 @@ struct WeatherTile: View {
             } else {
                 HStack(spacing: 10) {
                     if weather.problem == nil { ProgressView().tint(Ink.brown) }
-                    Text(weather.problem ?? "Getting the weather…")
+                    Text(weather.problem ?? weather.stage)
                         .font(.system(size: 14))
                         .foregroundStyle(Ink.muted)
                     Spacer(minLength: 0)
@@ -189,6 +248,7 @@ struct WeatherTile: View {
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity)
         .background(Ink.stage, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .contentShape(Rectangle())
         .onAppear { weather.refresh() }
         .onChange(of: phase) { _, p in if p == .active { weather.refresh() } }
         .onTapGesture { weather.refresh(force: true) }
