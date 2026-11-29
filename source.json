@@ -359,6 +359,15 @@
     {
       "versions": [
         {
+          "version": "3.0.42",
+          "buildVersion": "42",
+          "date": "2026-11-29T20:12:32Z",
+          "localizedDescription": "TownCarRemote: press and hold, test mode, distance meter, activity log, ESP32 health, phones list, built-in firmware 3.1 update",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.42/TownCarRemote-3.0.42.ipa",
+          "size": 1280248,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "3.0.41",
           "buildVersion": "41",
           "date": "2026-11-29T07:54:30Z",
@@ -439,11 +448,11 @@
           "NSLocationWhenInUseUsageDescription": "Shows the weather where you are on the remote screen."
         }
       },
-      "version": "3.0.41",
-      "versionDate": "2026-11-29T07:54:30Z",
-      "versionDescription": "TownCarRemote: tap the open trunk in the car drawing to close it",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.41/TownCarRemote-3.0.41.ipa",
-      "size": 367594
+      "version": "3.0.42",
+      "versionDate": "2026-11-29T20:12:32Z",
+      "versionDescription": "TownCarRemote: press and hold, test mode, distance meter, activity log, ESP32 health, phones list, built-in firmware 3.1 update",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.42/TownCarRemote-3.0.42.ipa",
+      "size": 1280248
     }
   ],
   "news": [
