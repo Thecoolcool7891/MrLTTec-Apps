@@ -30,6 +30,7 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         NSBluetoothAlwaysUsageDescription: Connects to the ESP32 in your Town Car over Bluetooth to lock, unlock and open the trunk.
         NSLocalNetworkUsageDescription: Sends wireless updates to the ESP32 in your Town Car.
+        NSLocationWhenInUseUsageDescription: Shows the weather where you are on the remote screen.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
           NSAllowsLocalNetworking: true

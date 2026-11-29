@@ -90,11 +90,13 @@ struct RemoteView: View {
                         .multilineTextAlignment(.center)
                         .frame(minHeight: 22)
                         .padding(.top, 14)
-                    Spacer(minLength: 6)   // pushes the car and credits to the bottom
                     CarDrawing(car: car)
                         .padding(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
                         .background(Ink.stage, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    credits.padding(.top, 14)
+                        .padding(.top, 6)
+                    WeatherTile().padding(.top, 12)
+                    Spacer(minLength: 14)   // pushes the credits to the bottom
+                    credits
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
