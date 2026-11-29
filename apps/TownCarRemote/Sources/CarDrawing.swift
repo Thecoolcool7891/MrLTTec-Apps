@@ -131,6 +131,7 @@ struct LockBadge: View {
 struct CarDrawing: View {
     var car: CarState
     var trunkAngle: Double = 38   // how far the lid swings open (degrees), set in Settings
+    var onTrunkTap: (() -> Void)? = nil   // tap the open trunk to close it in the drawing
 
     private static let paint = Color(hex: 0x2C2C30)
     private static let edge = Color(hex: 0x151517)
@@ -180,6 +181,18 @@ struct CarDrawing: View {
 
             LockBadge(state: car.rear).position(x: 136, y: 24)
             LockBadge(state: car.front).position(x: 212, y: 24)
+
+            // Touch area over the back of the car (covers the lid open or closed).
+            // Only works while the trunk is open, so it can never pop the real trunk.
+            if car.lidOpen, let tap = onTrunkTap {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .frame(width: 110, height: 100)
+                    .position(x: 55, y: 50)
+                    .onTapGesture { tap() }
+                    .accessibilityLabel("Close trunk in the drawing")
+                    .accessibilityAddTraits(.isButton)
+            }
         }
         .frame(width: 350, height: 150, alignment: .topLeading)
     }

@@ -91,7 +91,10 @@ struct RemoteView: View {
                         .multilineTextAlignment(.center)
                         .frame(minHeight: 22)
                         .padding(.top, 14)
-                    CarDrawing(car: car, trunkAngle: trunkAngle)
+                    CarDrawing(car: car, trunkAngle: trunkAngle, onTrunkTap: {
+                        Haptic.tap()
+                        withAnimation(.timingCurve(0.3, 0.7, 0.3, 1, duration: 0.9)) { car.lidOpen = false }
+                    })
                         .animation(.easeOut(duration: 0.25), value: trunkAngle)
                         .padding(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
                         .background(Ink.stage, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
