@@ -359,6 +359,15 @@
     {
       "versions": [
         {
+          "version": "3.0.38",
+          "buildVersion": "38",
+          "date": "2026-11-29T07:32:33Z",
+          "localizedDescription": "TownCarRemote: weather tile under the car, credits at the very bottom",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.38/TownCarRemote-3.0.38.ipa",
+          "size": 351068,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "3.0.37",
           "buildVersion": "37",
           "date": "2026-11-29T07:20:18Z",
@@ -399,14 +408,15 @@
         "entitlements": [],
         "privacy": {
           "NSBluetoothAlwaysUsageDescription": "Connects to the ESP32 in your Town Car over Bluetooth to lock, unlock and open the trunk.",
-          "NSLocalNetworkUsageDescription": "Sends wireless updates to the ESP32 in your Town Car."
+          "NSLocalNetworkUsageDescription": "Sends wireless updates to the ESP32 in your Town Car.",
+          "NSLocationWhenInUseUsageDescription": "Shows the weather where you are on the remote screen."
         }
       },
-      "version": "3.0.37",
-      "versionDate": "2026-11-29T07:20:18Z",
-      "versionDescription": "TownCarRemote: car tile and credits sit at the bottom, bigger credits text",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.37/TownCarRemote-3.0.37.ipa",
-      "size": 318662
+      "version": "3.0.38",
+      "versionDate": "2026-11-29T07:32:33Z",
+      "versionDescription": "TownCarRemote: weather tile under the car, credits at the very bottom",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.38/TownCarRemote-3.0.38.ipa",
+      "size": 351068
     }
   ],
   "news": [
