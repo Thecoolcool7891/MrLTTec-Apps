@@ -23,13 +23,12 @@ struct ReviewView: View {
     @State private var exportURLs: [URL] = []
     @State private var showExporter = false
     @State private var saving = false
-
     @State private var showSuccess = false
     @State private var successText = ""
 
     var body: some View {
         ZStack {
-            Theme.brown.ignoresSafeArea()
+            Tan.bg.ignoresSafeArea()
             VStack(spacing: 0) {
                 previewArea
                 if pages.count > 1 { pageStrip }
@@ -38,9 +37,9 @@ struct ReviewView: View {
             if saving { savingOverlay }
             if showSuccess { successOverlay }
         }
-        .navigationTitle("MrLTTec Scan")
+        .navigationTitle("Clean up")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.panel, for: .navigationBar)
+        .toolbarBackground(Tan.bg, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -48,7 +47,7 @@ struct ReviewView: View {
                     Button(role: .destructive) { deleteCurrentPage() } label: {
                         Image(systemName: "trash")
                     }
-                    .tint(Theme.gold)
+                    .tint(Tan.brown)
                 }
             }
         }
@@ -71,15 +70,15 @@ struct ReviewView: View {
             TabView(selection: $pageIndex) {
                 ForEach(preview.indices, id: \.self) { i in
                     Image(uiImage: preview[i])
-                        .resizable()
-                        .scaledToFit()
-                        .padding(16)
+                        .resizable().scaledToFit()
+                        .padding(14)
+                        .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
                         .tag(i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             Text(pages.count > 1 ? "Page \(min(pageIndex + 1, pages.count)) of \(pages.count)" : "1 page")
-                .font(.caption).foregroundStyle(Theme.muted)
+                .font(.caption).foregroundStyle(Tan.muted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -93,11 +92,11 @@ struct ReviewView: View {
                         .frame(width: 46, height: 60)
                         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .stroke(i == pageIndex ? Theme.gold : Theme.line, lineWidth: i == pageIndex ? 2 : 1))
-                        .onTapGesture { withAnimation { pageIndex = i } }
+                            .stroke(i == pageIndex ? Tan.brown : Tan.line, lineWidth: i == pageIndex ? 2 : 1))
+                        .onTapGesture { Haptic.tap(); withAnimation { pageIndex = i } }
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
         }
         .padding(.vertical, 8)
     }
@@ -110,11 +109,11 @@ struct ReviewView: View {
                 HStack(spacing: 12) {
                     ForEach(CleanupFilter.allCases) { item in filterChip(item) }
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 16)
             }
             VStack(spacing: 12) {
                 HStack {
-                    Text("Save as").font(.subheadline).foregroundStyle(Theme.muted)
+                    Text("Save as").font(.subheadline).foregroundStyle(Tan.muted)
                     Spacer()
                     Picker("Format", selection: $format) {
                         ForEach(ExportFormat.allCases) { f in Text(f.rawValue).tag(f) }
@@ -126,31 +125,33 @@ struct ReviewView: View {
                     saveButton("Save to Files", "folder", filled: true) { saveToFiles() }
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
             .padding(.bottom, 14)
         }
         .padding(.top, 14)
-        .background(Theme.panel.ignoresSafeArea(edges: .bottom))
+        .background(Tan.card.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(Tan.line).frame(height: 0.5) }
     }
 
     private func filterChip(_ item: CleanupFilter) -> some View {
         let active = item == filter
-        return Button { filter = item } label: {
+        return Button { Haptic.tap(); filter = item } label: {
             VStack(spacing: 6) {
                 Group {
                     if let thumb = chipThumbs[item.rawValue] {
                         Image(uiImage: thumb).resizable().scaledToFill()
                     } else {
-                        Image(systemName: item.symbol).font(.system(size: 18)).foregroundStyle(Theme.muted)
+                        Image(systemName: item.symbol).font(.system(size: 18)).foregroundStyle(Tan.muted)
                     }
                 }
                 .frame(width: 58, height: 72)
+                .background(Tan.bg)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(active ? Theme.gold : Theme.line, lineWidth: active ? 2 : 1))
+                    .stroke(active ? Tan.brown : Tan.line, lineWidth: active ? 2 : 0.5))
                 Text(item.rawValue)
                     .font(.caption2.weight(active ? .semibold : .regular))
-                    .foregroundStyle(active ? Theme.cream : Theme.muted)
+                    .foregroundStyle(active ? Tan.text : Tan.muted)
             }
             .frame(width: 84)
         }
@@ -158,57 +159,55 @@ struct ReviewView: View {
     }
 
     private func saveButton(_ title: String, _ symbol: String, filled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button { Haptic.tap(); action() } label: {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
                 Text(title).lineLimit(1).minimumScaleFactor(0.8)
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(filled ? Color(red: 0x1a/255.0, green: 0x12/255.0, blue: 0x06/255.0) : Theme.cream)
+            .foregroundStyle(filled ? Tan.card : Tan.text)
             .frame(maxWidth: .infinity).padding(.vertical, 14)
-            .background(filled ? AnyShapeStyle(Theme.gold) : AnyShapeStyle(Theme.card),
+            .background(filled ? AnyShapeStyle(Tan.brown) : AnyShapeStyle(Tan.bg),
                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(filled ? Color.clear : Theme.line, lineWidth: 1))
+                .stroke(filled ? Color.clear : Tan.line, lineWidth: 0.5))
         }
         .buttonStyle(.plain)
     }
 
     private var savingOverlay: some View {
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea()
-            ProgressView().tint(Theme.gold).scaleEffect(1.4)
+            Color.black.opacity(0.3).ignoresSafeArea()
+            ProgressView().tint(Tan.brown).scaleEffect(1.4)
         }
     }
 
     private var successOverlay: some View {
         ZStack {
-            Color.black.opacity(0.65).ignoresSafeArea()
+            Color.black.opacity(0.4).ignoresSafeArea()
             VStack(spacing: 18) {
-                Image("Logo").resizable().scaledToFit().frame(height: 74)
-                    .padding(14).background(Theme.cream, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 ZStack {
-                    Circle().fill(Color(red: 0x5f/255.0, green: 0xb8/255.0, blue: 0x78/255.0)).frame(width: 60, height: 60)
-                    Image(systemName: "checkmark").font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
+                    Circle().fill(Tan.green).frame(width: 64, height: 64)
+                    Image(systemName: "checkmark").font(.system(size: 30, weight: .bold)).foregroundStyle(.white)
                 }
-                Text(successText).font(.headline).foregroundStyle(Theme.cream).multilineTextAlignment(.center)
+                Text(successText).font(.headline).foregroundStyle(Tan.text).multilineTextAlignment(.center)
                 HStack(spacing: 12) {
                     Button { showSuccess = false } label: {
-                        Text("Done").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.cream)
+                        Text("Done").font(.subheadline.weight(.semibold)).foregroundStyle(Tan.text)
                             .frame(maxWidth: .infinity).padding(.vertical, 13)
-                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                            .background(Tan.bg, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Tan.line, lineWidth: 0.5))
                     }.buttonStyle(.plain)
                     Button { dismiss() } label: {
-                        Text("Scan another").font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color(red: 0x1a/255.0, green: 0x12/255.0, blue: 0x06/255.0))
+                        Text("Scan another").font(.subheadline.weight(.semibold)).foregroundStyle(Tan.card)
                             .frame(maxWidth: .infinity).padding(.vertical, 13)
-                            .background(Theme.gold, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .background(Tan.brown, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                     }.buttonStyle(.plain)
                 }
             }
             .padding(24)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .frame(maxWidth: 320)
+            .background(Tan.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .padding(32)
         }
     }
@@ -263,6 +262,7 @@ struct ReviewView: View {
 
     private func succeed(_ text: String) {
         successText = text
+        Haptic.pop()
         withAnimation { showSuccess = true }
     }
 }
