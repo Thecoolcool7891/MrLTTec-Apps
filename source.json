@@ -359,6 +359,15 @@
     {
       "versions": [
         {
+          "version": "3.0.40",
+          "buildVersion": "40",
+          "date": "2026-11-29T07:44:57Z",
+          "localizedDescription": "TownCarRemote: credits sit lower, trunk opening slider in Settings",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.40/TownCarRemote-3.0.40.ipa",
+          "size": 363935,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "3.0.39",
           "buildVersion": "39",
           "date": "2026-11-29T07:40:46Z",
@@ -421,11 +430,11 @@
           "NSLocationWhenInUseUsageDescription": "Shows the weather where you are on the remote screen."
         }
       },
-      "version": "3.0.39",
-      "versionDate": "2026-11-29T07:40:46Z",
-      "versionDescription": "TownCarRemote: weather shows its step, times out instead of spinning, city lookup no longer blocks",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.39/TownCarRemote-3.0.39.ipa",
-      "size": 357323
+      "version": "3.0.40",
+      "versionDate": "2026-11-29T07:44:57Z",
+      "versionDescription": "TownCarRemote: credits sit lower, trunk opening slider in Settings",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.40/TownCarRemote-3.0.40.ipa",
+      "size": 363935
     }
   ],
   "news": [
