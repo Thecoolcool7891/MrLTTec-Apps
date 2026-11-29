@@ -5,6 +5,7 @@ struct SettingsSheet: View {
     @EnvironmentObject var link: CarLink
     @Environment(\.dismiss) private var dismiss
     @AppStorage("style") private var style = "tiles"
+    @AppStorage("trunkAngle") private var trunkAngle = 38.0
     var resetTrunk: () -> Void
 
     @State private var powerOn = false
@@ -45,6 +46,24 @@ struct SettingsSheet: View {
                            note: "The trunk stays open in the drawing after you pop it. Tap to show it closed again.") {
                     PillButton(title: "Reset trunk") { resetTrunk(); Haptic.tap() }
                 }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Trunk opening").font(Bodoni.regular(18)).foregroundStyle(Ink.text)
+                        Spacer()
+                        Text("\(Int(trunkAngle))°").font(Bodoni.regular(18)).foregroundStyle(Ink.brown)
+                    }
+                    Text("How far the trunk lid swings open in the car drawing.")
+                        .font(.system(size: 13)).foregroundStyle(Ink.muted)
+                    HStack(spacing: 10) {
+                        Text("A little").font(.system(size: 12)).foregroundStyle(Ink.muted)
+                        Slider(value: $trunkAngle, in: 10...75, step: 1, onEditingChanged: { _ in })
+                            .tint(Ink.brown)
+                        Text("All the way").font(.system(size: 12)).foregroundStyle(Ink.muted)
+                    }
+                }
+                .padding(14)
+                .background(Ink.cardRow, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 SettingRow(title: "Power saving",
                            note: "Slower Bluetooth check-ins and a slower chip so the car battery lasts longer. The app may take a second longer to find the car.") {

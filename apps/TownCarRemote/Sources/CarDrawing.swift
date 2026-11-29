@@ -130,6 +130,7 @@ struct LockBadge: View {
 
 struct CarDrawing: View {
     var car: CarState
+    var trunkAngle: Double = 38   // how far the lid swings open (degrees), set in Settings
 
     private static let paint = Color(hex: 0x2C2C30)
     private static let edge = Color(hex: 0x151517)
@@ -155,7 +156,7 @@ struct CarDrawing: View {
                 CarPaths.lid.stroke(Self.edge, lineWidth: 0.8)
             }
             .frame(width: 350, height: 150)
-            .rotationEffect(.degrees(car.lidOpen ? 38 : 0), anchor: UnitPoint(x: 96.0 / 350.0, y: 69.0 / 150.0))
+            .rotationEffect(.degrees(car.lidOpen ? trunkAngle : 0), anchor: UnitPoint(x: 96.0 / 350.0, y: 69.0 / 150.0))
 
             CarPaths.body.fill(Self.paint)
             CarPaths.body.stroke(Self.edge, lineWidth: 0.8)

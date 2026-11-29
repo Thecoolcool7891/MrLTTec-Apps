@@ -71,6 +71,7 @@ struct RowStyle: ButtonStyle {
 struct RemoteView: View {
     @EnvironmentObject var link: CarLink
     @AppStorage("style") private var style = "tiles"
+    @AppStorage("trunkAngle") private var trunkAngle = 38.0
     @State private var car = CarState()
     @State private var status = ""
     @State private var statusColor = Ink.good
@@ -90,7 +91,8 @@ struct RemoteView: View {
                         .multilineTextAlignment(.center)
                         .frame(minHeight: 22)
                         .padding(.top, 14)
-                    CarDrawing(car: car)
+                    CarDrawing(car: car, trunkAngle: trunkAngle)
+                        .animation(.easeOut(duration: 0.25), value: trunkAngle)
                         .padding(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
                         .background(Ink.stage, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .padding(.top, 6)
@@ -100,10 +102,11 @@ struct RemoteView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
-                .padding(.bottom, 16)
+                .padding(.bottom, 14)
                 .frame(minHeight: geo.size.height)
             }
         }
+        .ignoresSafeArea(.container, edges: .bottom)   // lets the credits sit lower, near the home bar
         .background(Ink.bg.ignoresSafeArea())
         .sheet(isPresented: $showSettings) {
             SettingsSheet(resetTrunk: {
