@@ -1,0 +1,16 @@
+{
+  "name": "MrLTTec PDF Scanner",
+  "scheme": "PDFScanner",
+  "bundleIdentifier": "com.mrlttec.pdfscanner",
+  "developerName": "MrLTTec",
+  "subtitle": "Scan paper into clean PDFs.",
+  "localizedDescription": "MrLTTec PDF Scanner turns your iPhone into a document scanner. Hold it over a page and it auto-detects the edges and crops it for you (Auto mode), or tap the shutter yourself (Manual) — both still auto-crop. Clean it up with one tap: keep the original color, go Grayscale, make a sharp Black & White document, or Darken the text and wash out notebook lines for a teacher-ready copy. Scan multiple pages, then save to Photos or save to Files as a PDF or JPEG.",
+  "tintColor": "#C9893F",
+  "category": "utilities",
+  "minOSVersion": "26.0",
+  "baseVersion": "1.0",
+  "privacy": {
+    "NSCameraUsageDescription": "Used to scan documents with your camera.",
+    "NSPhotoLibraryAddUsageDescription": "Used to save your scans to Photos."
+  }
+}
