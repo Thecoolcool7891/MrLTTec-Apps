@@ -1,0 +1,43 @@
+# XcodeGen spec — the GitHub Actions build turns this into TownCarRemote.xcodeproj.
+# F&L's Town Car Remote: talks to the ESP32 in the 2003 Town Car over Bluetooth.
+name: TownCarRemote
+options:
+  bundleIdPrefix: com.mrlttec
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "3.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  TownCarRemote:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    scheme: {}
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: "F&L Remote"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSBluetoothAlwaysUsageDescription: Connects to the ESP32 in your Town Car over Bluetooth to lock, unlock and open the trunk.
+        NSLocalNetworkUsageDescription: Sends wireless updates to the ESP32 in your Town Car.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mrlttec.towncarremote
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
