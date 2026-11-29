@@ -78,26 +78,29 @@ struct RemoteView: View {
     @State private var animTask: Task<Void, Never>?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                header
-                if link.state != .ready { reconnecting }
-                buttons.padding(.top, 18)
-                Text(status.isEmpty ? " " : status)
-                    .font(Bodoni.regular(16))
-                    .foregroundStyle(statusColor)
-                    .multilineTextAlignment(.center)
-                    .frame(minHeight: 22)
-                    .padding(.top, 14)
-                CarDrawing(car: car)
-                    .padding(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
-                    .background(Ink.stage, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .padding(.top, 6)
-                credits.padding(.top, 14)
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 0) {
+                    header
+                    if link.state != .ready { reconnecting }
+                    buttons.padding(.top, 18)
+                    Text(status.isEmpty ? " " : status)
+                        .font(Bodoni.regular(16))
+                        .foregroundStyle(statusColor)
+                        .multilineTextAlignment(.center)
+                        .frame(minHeight: 22)
+                        .padding(.top, 14)
+                    Spacer(minLength: 6)   // pushes the car and credits to the bottom
+                    CarDrawing(car: car)
+                        .padding(EdgeInsets(top: 8, leading: 4, bottom: 4, trailing: 4))
+                        .background(Ink.stage, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    credits.padding(.top, 14)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
+                .frame(minHeight: geo.size.height)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 16)
         }
         .background(Ink.bg.ignoresSafeArea())
         .sheet(isPresented: $showSettings) {
@@ -216,10 +219,10 @@ struct RemoteView: View {
     private var credits: some View {
         VStack(spacing: 3) {
             Rectangle().fill(Ink.rule).frame(height: 1).padding(.bottom, 10)
-            Text("F&L's Town Car Remote").font(Bodoni.regular(20)).foregroundStyle(Ink.text)
-            Text("Made by LandonTec").font(Bodoni.regular(14)).foregroundStyle(Ink.muted)
-            Text("Car bought by Fernando").font(Bodoni.regular(14)).foregroundStyle(Ink.muted)
-            Text("P.S. Best Lincoln Town Car").font(Bodoni.italic(14)).foregroundStyle(Ink.brown).padding(.top, 4)
+            Text("F&L's Town Car Remote").font(Bodoni.regular(24)).foregroundStyle(Ink.text)
+            Text("Made by LandonTec").font(Bodoni.regular(18)).foregroundStyle(Ink.muted)
+            Text("Car bought by Fernando").font(Bodoni.regular(18)).foregroundStyle(Ink.muted)
+            Text("P.S. Best Lincoln Town Car").font(Bodoni.italic(18)).foregroundStyle(Ink.brown).padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
     }
