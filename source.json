@@ -321,40 +321,6 @@
       "versionDescription": "Toast: new app for the Toast Bot school assistant (chat, grades, plan, study mode)",
       "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.30/Toast-1.0.30.ipa",
       "size": 668207
-    },
-    {
-      "versions": [
-        {
-          "version": "1.0.32",
-          "buildVersion": "32",
-          "date": "2026-11-29T01:09:46Z",
-          "localizedDescription": "PDFScanner: new MrLTTec PDF Scanner app (VisionKit scan, clean-up filters, save to Photos/Files)",
-          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/PDFScanner-v1.0.32/PDFScanner-1.0.32.ipa",
-          "size": 181398,
-          "minOSVersion": "26.0"
-        }
-      ],
-      "name": "MrLTTec PDF Scanner",
-      "bundleIdentifier": "com.mrlttec.pdfscanner",
-      "developerName": "MrLTTec",
-      "subtitle": "Scan paper into clean PDFs.",
-      "localizedDescription": "MrLTTec PDF Scanner turns your iPhone into a document scanner. Hold it over a page and it auto-detects the edges and crops it for you (Auto mode), or tap the shutter yourself (Manual) — both still auto-crop. Clean it up with one tap: keep the original color, go Grayscale, make a sharp Black & White document, or Darken the text and wash out notebook lines for a teacher-ready copy. Scan multiple pages, then save to Photos or save to Files as a PDF or JPEG.",
-      "iconURL": "https://raw.githubusercontent.com/Thecoolcool7891/MrLTTec-Apps/main/apps/PDFScanner/icon.png",
-      "tintColor": "#C9893F",
-      "category": "utilities",
-      "screenshots": [],
-      "appPermissions": {
-        "entitlements": [],
-        "privacy": {
-          "NSCameraUsageDescription": "Used to scan documents with your camera.",
-          "NSPhotoLibraryAddUsageDescription": "Used to save your scans to Photos."
-        }
-      },
-      "version": "1.0.32",
-      "versionDate": "2026-11-29T01:09:46Z",
-      "versionDescription": "PDFScanner: new MrLTTec PDF Scanner app (VisionKit scan, clean-up filters, save to Photos/Files)",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/PDFScanner-v1.0.32/PDFScanner-1.0.32.ipa",
-      "size": 181398
     }
   ],
   "news": [
