@@ -25,15 +25,24 @@ struct UpdateSheet: View {
     @State private var progress = 0.0
     @State private var message = ""
 
+    /// True when installing the firmware that ships inside the app ("Firmware update available").
+    private let bundled: Bool
+
+    init(bundled: Bool = false) {
+        self.bundled = bundled
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Wireless update").font(Bodoni.regular(26)).foregroundStyle(Ink.text)
+                Text(bundled ? "Firmware update" : "Wireless update")
+                    .font(Bodoni.regular(26)).foregroundStyle(Ink.text)
                 content
             }
             .padding(20)
         }
         .background(Ink.card.ignoresSafeArea())
+        .onAppear { if bundled && fileData == nil { loadBundled() } }
         .interactiveDismissDisabled(step == .uploading || step == .starting || step == .joining)
         .fileImporter(isPresented: $picking, allowedContentTypes: binTypes) { result in
             load(result)
@@ -50,11 +59,29 @@ struct UpdateSheet: View {
     @ViewBuilder private var content: some View {
         switch step {
         case .pick:
-            Text("Pick the firmware file (.bin) from the Files app. The ESP32 keeps working the whole time and restarts on the new version when it's done.")
-                .font(.system(size: 14)).foregroundStyle(Ink.muted)
-            HStack {
-                PillButton(title: fileData == nil ? "Choose .bin file" : "Choose a different file") { picking = true }
-                Spacer()
+            if bundled {
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.down.circle.fill").font(.system(size: 26)).foregroundStyle(Ink.gold)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("V\(link.info?.v ?? "?") → V\(Firmware.bundledVersion)")
+                            .font(Bodoni.regular(20)).foregroundStyle(Ink.text)
+                        Text("Built into this app. No file needed.")
+                            .font(.system(size: 13)).foregroundStyle(Ink.muted)
+                    }
+                }
+                Text("During the update the Town Car goes offline for a bit, then reconnects automatically. Keep the app open and stay near the car. It takes about a minute.")
+                    .font(.system(size: 14)).foregroundStyle(Ink.text)
+                    .padding(12)
+                    .background(Ink.cardRow, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Text("Your iPhone will ask to join the \"TownCar-Update\" Wi-Fi. Tap Join.")
+                    .font(.system(size: 13)).foregroundStyle(Ink.muted)
+            } else {
+                Text("Pick the firmware file (.bin) from the Files app. The ESP32 keeps working the whole time and restarts on the new version when it's done.")
+                    .font(.system(size: 14)).foregroundStyle(Ink.muted)
+                HStack {
+                    PillButton(title: fileData == nil ? "Choose .bin file" : "Choose a different file") { picking = true }
+                    Spacer()
+                }
             }
             if fileData != nil {
                 Text("\(fileName) · \(sizeText)")
@@ -146,6 +173,15 @@ struct UpdateSheet: View {
     }
 
     // MARK: - Steps
+
+    private func loadBundled() {
+        guard let url = Firmware.bundledURL, let data = try? Data(contentsOf: url) else {
+            message = "The firmware file is missing from this app."
+            return
+        }
+        fileData = data
+        fileName = url.lastPathComponent
+    }
 
     private func load(_ result: Result<URL, Error>) {
         switch result {

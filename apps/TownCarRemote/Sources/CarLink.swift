@@ -2,21 +2,46 @@ import Foundation
 import CoreBluetooth
 import SwiftUI
 
-/// One JSON reply from the ESP32.
+/// One JSON reply from the ESP32. Every field except cmd/ok is optional.
 struct Reply: Decodable {
     var cmd: String
     var ok: Bool
     var msg: String?
+    // info
     var v: String?
     var setup: Bool?
     var power: Bool?
     var backup: Bool?
     var ota: Bool?
+    var owner: Bool?
+    // wireless update
     var ready: Bool?
     var ssid: String?
     var pass: String?
     var url: String?
     var field: String?
+    // activity log item
+    var t: Double?
+    var a: String?
+    var p: String?
+    // phone item
+    var id: String?
+    var n: String?
+    var c: Bool?
+    var me: Bool?
+    var own: Bool?
+    // lists
+    var count: Int?
+    // health
+    var up: Double?
+    var reset: String?
+    var heap: Int?
+    var minheap: Int?
+    var mhz: Int?
+    var rssi: Int?
+    var bonds: Int?
+    var conns: Int?
+    var wifi: String?
 }
 
 enum LinkError: LocalizedError {
@@ -52,6 +77,13 @@ final class CarLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
     @Published private(set) var everReady = false
     /// Shown on the search screen right after setup.
     @Published var pairHint = false
+    /// Test mode: the full remote with pretend replies. Nothing is sent to the car.
+    @Published private(set) var testMode = false
+    /// Bluetooth signal strength (dBm) for the distance meter.
+    @Published private(set) var rssi: Int?
+
+    /// Connected, or in test mode.
+    var isReady: Bool { testMode || state == .ready }
 
     private var central: CBCentralManager!
     private var peripheral: CBPeripheral?
@@ -60,6 +92,9 @@ final class CarLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
     private var waiting: [String: CheckedContinuation<Reply, Error>] = [:]
     private var lastKey: String?
     private var paused = false
+    private var rssiTimer: Timer?
+    private var logItems: [Reply] = []
+    private var phoneItems: [Reply] = []
 
     override init() {
         super.init()
@@ -70,6 +105,7 @@ final class CarLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
 
     @MainActor
     func send(_ command: String, timeout: Double = 8) async throws -> Reply {
+        if testMode { return await fakeReply(command) }
         guard state == .ready, let p = peripheral, let c = commandChr else { throw LinkError.notConnected }
         let key = String(command.split(separator: ":", maxSplits: 1).first ?? "")
         if let old = waiting.removeValue(forKey: key) { old.resume(throwing: LinkError.timeout) }
@@ -83,6 +119,29 @@ final class CarLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
         }
     }
 
+    /// Activity log, newest first. Needs firmware 3.1+.
+    @MainActor
+    func fetchLog() async throws -> [Reply] {
+        logItems = []
+        let r = try await send("log", timeout: 12)
+        guard r.ok else { throw LinkError.failed(Self.olderFirmwareMessage(r.msg)) }
+        return logItems
+    }
+
+    /// Paired phones (owner only). Needs firmware 3.1+.
+    @MainActor
+    func fetchPhones() async throws -> [Reply] {
+        phoneItems = []
+        let r = try await send("phones", timeout: 12)
+        guard r.ok else { throw LinkError.failed(Self.olderFirmwareMessage(r.msg)) }
+        return phoneItems
+    }
+
+    static func olderFirmwareMessage(_ msg: String?) -> String {
+        if msg == "Unknown command" { return "Update the ESP32 firmware to use this." }
+        return msg ?? "That didn't work."
+    }
+
     func retry() {
         problem = nil
         paused = false
@@ -91,6 +150,71 @@ final class CarLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
 
     func refreshInfo() {
         Task { @MainActor in _ = try? await self.send("info") }
+    }
+
+    // MARK: - Test mode
+
+    func startTest() {
+        testMode = true
+        rssi = -58
+        var i = Reply(cmd: "info", ok: true)
+        i.v = Firmware.bundledVersion
+        i.setup = false
+        i.power = false
+        i.backup = false
+        i.owner = true
+        info = i
+    }
+
+    func stopTest() {
+        testMode = false
+        info = nil
+        rssi = nil
+        if state == .ready { refreshInfo() }
+    }
+
+    @MainActor
+    private func fakeReply(_ command: String) async -> Reply {
+        try? await Task.sleep(nanoseconds: 350_000_000)
+        let parts = command.split(separator: ":", maxSplits: 2).map(String.init)
+        let name = parts.first ?? ""
+        var r = Reply(cmd: name, ok: true)
+        switch name {
+        case "lock": r.msg = "Locked (test)"
+        case "unlock": r.msg = "Driver door unlocked (test)"
+        case "unlockall": r.msg = "All doors unlocked (test)"
+        case "trunk": r.msg = "Trunk pressed (test)"
+        case "info": r = info ?? r
+        case "power": r.msg = parts.count > 1 && parts[1] == "1" ? "Power saving on (test)" : "Power saving off (test)"
+        case "backup": r.msg = parts.count > 1 && parts[1] == "1" ? "Backup web page on (test)" : "Backup web page off (test)"
+        case "log":
+            let now = Date().timeIntervalSince1970
+            logItems = [("unlock", 120.0, "This iPhone"), ("lock", 3_600.0, "This iPhone"),
+                        ("trunk", 86_400.0, "iPhone 2"), ("unlockall", 90_000.0, "This iPhone")].map { item in
+                var x = Reply(cmd: "logitem", ok: true)
+                x.a = item.0
+                x.t = now - item.1
+                x.p = item.2
+                return x
+            }
+            r.count = logItems.count
+        case "phones":
+            var me = Reply(cmd: "phone", ok: true)
+            me.id = "aaaaaaaaaaaa"; me.n = "My iPhone"; me.c = true; me.me = true; me.own = true
+            var other = Reply(cmd: "phone", ok: true)
+            other.id = "bbbbbbbbbbbb"; other.n = "iPhone 2"; other.c = false; other.me = false; other.own = false
+            phoneItems = [me, other]
+            r.count = 2
+        case "rename":
+            r.msg = "Renamed (test)"
+        case "health":
+            r.v = Firmware.bundledVersion; r.up = 3_725; r.reset = "Powered on"; r.heap = 158_000
+            r.minheap = 141_000; r.mhz = 160; r.power = false; r.rssi = -58; r.bonds = 2; r.conns = 1; r.wifi = "Off"
+        default:
+            r.ok = false
+            r.msg = "Not available in test mode"
+        }
+        return r
     }
 
     // MARK: - Connection
@@ -120,7 +244,12 @@ final class CarLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
         waiting.removeAll()
         commandChr = nil
         replyChr = nil
-        info = nil   // ask again after reconnecting (setup may have finished)
+        rssiTimer?.invalidate()
+        rssiTimer = nil
+        if !testMode {
+            info = nil   // ask again after reconnecting (setup may have finished)
+            rssi = nil
+        }
         if state == .ready || state == .connecting { state = .searching }
     }
 
@@ -196,7 +325,27 @@ final class CarLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
         }
         state = .ready
         problem = nil
-        refreshInfo()
+        startRSSI()
+        let now = Int(Date().timeIntervalSince1970)
+        Task { @MainActor in
+            _ = try? await self.send("time:\(now)")   // sets the ESP32 clock for the activity log
+            _ = try? await self.send("info")
+        }
+    }
+
+    private func startRSSI() {
+        rssiTimer?.invalidate()
+        peripheral?.readRSSI()
+        rssiTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            guard let self = self, self.state == .ready else { return }
+            self.peripheral?.readRSSI()
+        }
+    }
+
+    func peripheral(_ p: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?) {
+        guard error == nil, !testMode else { return }
+        let v = RSSI.intValue
+        if v < 0 && v > -127 { rssi = v }
     }
 
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
@@ -207,7 +356,9 @@ final class CarLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
         guard c.uuid == Self.replyID, let data = c.value,
               let reply = try? JSONDecoder().decode(Reply.self, from: data) else { return }
-        if reply.cmd == "info" {
+        if reply.cmd == "logitem" { logItems.append(reply); return }
+        if reply.cmd == "phone" { phoneItems.append(reply); return }
+        if reply.cmd == "info" && !testMode {
             info = reply
             if reply.setup == false { everReady = true; pairHint = false }
         }
@@ -221,6 +372,28 @@ final class CarLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
     private func isPairingError(_ error: Error) -> Bool {
         if let att = error as? CBATTError {
             return att.code == .insufficientAuthentication || att.code == .insufficientEncryption
+        }
+        return false
+    }
+}
+
+/// The ESP32 firmware that ships inside the app, for "Firmware update available".
+enum Firmware {
+    static let bundledVersion = "3.1"
+
+    static var bundledURL: URL? {
+        Bundle.main.url(forResource: "TownCar-\(bundledVersion)", withExtension: "bin")
+    }
+
+    /// True if `version` (like "3.0") is older than the bundled one.
+    static func isOlder(_ version: String?) -> Bool {
+        guard let version = version, bundledURL != nil else { return false }
+        let a = version.split(separator: ".").map { Int($0) ?? 0 }
+        let b = bundledVersion.split(separator: ".").map { Int($0) ?? 0 }
+        for i in 0..<max(a.count, b.count) {
+            let x = i < a.count ? a[i] : 0
+            let y = i < b.count ? b[i] : 0
+            if x != y { return x < y }
         }
         return false
     }

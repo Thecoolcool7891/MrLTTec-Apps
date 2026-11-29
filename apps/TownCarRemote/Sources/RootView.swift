@@ -20,7 +20,9 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if link.state == .ready, let info = link.info, info.setup == true {
+            if link.testMode {
+                RemoteView()
+            } else if link.state == .ready, let info = link.info, info.setup == true {
                 SetupView()
             } else if link.everReady || (link.state == .ready && link.info?.setup == false) {
                 RemoteView()   // stays up while reconnecting, with a small banner
@@ -29,12 +31,45 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: link.state)
+        .animation(.easeInOut(duration: 0.3), value: link.testMode)
+    }
+}
+
+/// "Are you sure?" before opening test mode, in case the button was tapped by mistake.
+struct TestModeConfirm: View {
+    @EnvironmentObject var link: CarLink
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Image(systemName: "testtube.2")
+                .font(.system(size: 34, weight: .light))
+                .foregroundStyle(Ink.brown)
+            Text("Open test mode?").font(Bodoni.regular(28)).foregroundStyle(Ink.text)
+            Text("Test mode opens the full remote with pretend replies, so you can try the app after an update without the car. Nothing is sent to the Town Car.")
+                .font(.system(size: 15)).foregroundStyle(Ink.muted)
+            Text("Opened this by mistake? Just tap Cancel.")
+                .font(.system(size: 15)).foregroundStyle(Ink.muted)
+            Spacer()
+            BigButton(title: "Open test mode") {
+                link.startTest()
+                dismiss()
+            }
+            Button("Cancel") { dismiss() }
+                .font(Bodoni.regular(17))
+                .foregroundStyle(Ink.brown)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(24)
+        .background(Ink.card.ignoresSafeArea())
+        .presentationDetents([.medium])
     }
 }
 
 struct SearchingView: View {
     @EnvironmentObject var link: CarLink
     @State private var pulse = false
+    @State private var showTest = false
 
     var body: some View {
         VStack(spacing: 18) {
@@ -80,6 +115,20 @@ struct SearchingView: View {
         }
         .frame(maxWidth: .infinity)
         .background(Ink.bg.ignoresSafeArea())
+        .overlay(alignment: .topTrailing) {
+            Button { showTest = true } label: {
+                Label("Test", systemImage: "testtube.2")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Ink.brown)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(Ink.cardRow, in: Capsule())
+                    .overlay(Capsule().stroke(Ink.rowEdge))
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 16)
+            .padding(.top, 8)
+        }
+        .sheet(isPresented: $showTest) { TestModeConfirm() }
     }
 
     private var title: String {

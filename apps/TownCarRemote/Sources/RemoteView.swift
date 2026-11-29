@@ -72,6 +72,8 @@ struct RemoteView: View {
     @EnvironmentObject var link: CarLink
     @AppStorage("style") private var style = "tiles"
     @AppStorage("trunkAngle") private var trunkAngle = 38.0
+    @AppStorage("holdToPress") private var holdToPress = true
+    @State private var showFirmware = false
     @State private var car = CarState()
     @State private var status = ""
     @State private var statusColor = Ink.good
@@ -83,7 +85,13 @@ struct RemoteView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     header
-                    if link.state != .ready { reconnecting }
+                    if link.testMode {
+                        testBanner
+                    } else if link.state != .ready {
+                        reconnecting
+                    } else if Firmware.isOlder(link.info?.v) {
+                        firmwareBanner
+                    }
                     buttons.padding(.top, 18)
                     Text(status.isEmpty ? " " : status)
                         .font(Bodoni.regular(16))
@@ -116,6 +124,9 @@ struct RemoteView: View {
                 withAnimation(.timingCurve(0.3, 0.7, 0.3, 1, duration: 0.9)) { car.lidOpen = false }
             })
         }
+        .sheet(isPresented: $showFirmware) {
+            UpdateSheet(bundled: true)
+        }
     }
 
     // MARK: pieces
@@ -132,10 +143,14 @@ struct RemoteView: View {
                     .font(Bodoni.regular(14))
                     .foregroundStyle(Ink.muted)
                 HStack(spacing: 5) {
-                    Circle().fill(link.state == .ready ? Ink.good : Ink.chevron).frame(width: 7, height: 7)
-                    Text(link.state == .ready ? "Connected" : "Searching…")
+                    Circle().fill(link.isReady ? Ink.good : Ink.chevron).frame(width: 7, height: 7)
+                    Text(link.testMode ? "Test mode" : (link.state == .ready ? "Connected" : "Searching…"))
                         .font(.system(size: 12))
                         .foregroundStyle(Ink.muted)
+                    if link.isReady {
+                        Text("·").font(.system(size: 12)).foregroundStyle(Ink.chevron)
+                        DistanceMeter(rssi: link.rssi)
+                    }
                 }
                 .padding(.top, 2)
             }
@@ -166,6 +181,64 @@ struct RemoteView: View {
         .padding(.top, 12)
     }
 
+    private var testBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "testtube.2").foregroundStyle(Ink.cream)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("TEST MODE").font(.system(size: 13, weight: .bold)).tracking(1).foregroundStyle(Ink.cream)
+                Text("Pretend replies. Nothing is sent to the car.")
+                    .font(.system(size: 12)).foregroundStyle(Ink.cream.opacity(0.85))
+            }
+            Spacer(minLength: 0)
+            Button { link.stopTest() } label: {
+                Text("Exit")
+                    .font(Bodoni.regular(15))
+                    .foregroundStyle(Ink.brown)
+                    .padding(.horizontal, 14).padding(.vertical, 7)
+                    .background(Ink.cream, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(12)
+        .background(Ink.bad, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.top, 12)
+    }
+
+    private var firmwareBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.system(size: 22))
+                .foregroundStyle(Ink.gold)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Firmware update available").font(Bodoni.regular(17)).foregroundStyle(Ink.cream)
+                Text("ESP32 V\(link.info?.v ?? "?") → V\(Firmware.bundledVersion)")
+                    .font(.system(size: 12)).foregroundStyle(Ink.cream.opacity(0.8))
+            }
+            Spacer(minLength: 0)
+            Button { showFirmware = true } label: {
+                Text("Update")
+                    .font(Bodoni.regular(15))
+                    .foregroundStyle(Ink.brown)
+                    .padding(.horizontal, 14).padding(.vertical, 7)
+                    .background(Ink.gold, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(12)
+        .background(Ink.leather, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Ink.gold, lineWidth: 1))
+        .padding(.top, 12)
+    }
+
+    /// Lock is always a quick tap. The others need press and hold when that setting is on.
+    private func needsHold(_ a: CarAction) -> Bool { holdToPress && a != .lock }
+
+    private func holdHint(_ a: CarAction) {
+        status = "Press and hold \(a.label) to use it"
+        statusColor = Ink.muted
+        Haptic.fail()
+    }
+
     @ViewBuilder private var buttons: some View {
         if style == "list" {
             VStack(spacing: 10) {
@@ -181,7 +254,7 @@ struct RemoteView: View {
     }
 
     private func tile(_ a: CarAction) -> some View {
-        Button { go(a) } label: {
+        PressSurface(kind: .leather, hold: needsHold(a), action: { go(a) }, onTooShort: { holdHint(a) }) {
             VStack(spacing: 8) {
                 ActionIcon(action: a, size: 28).foregroundStyle(Ink.gold)
                 Text(a.label).font(Bodoni.regular(20)).foregroundStyle(Ink.cream)
@@ -189,11 +262,10 @@ struct RemoteView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 22)
         }
-        .buttonStyle(LeatherStyle())
     }
 
     private func wideTile(_ a: CarAction) -> some View {
-        Button { go(a) } label: {
+        PressSurface(kind: .leather, hold: needsHold(a), action: { go(a) }, onTooShort: { holdHint(a) }) {
             HStack(spacing: 12) {
                 ActionIcon(action: a, size: 26).foregroundStyle(Ink.gold)
                 Text(a.label).font(Bodoni.regular(20)).foregroundStyle(Ink.cream)
@@ -201,11 +273,10 @@ struct RemoteView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 20)
         }
-        .buttonStyle(LeatherStyle())
     }
 
     private func listRow(_ a: CarAction) -> some View {
-        Button { go(a) } label: {
+        PressSurface(kind: .row, hold: needsHold(a), action: { go(a) }, onTooShort: { holdHint(a) }) {
             HStack(spacing: 14) {
                 ActionIcon(action: a, size: 20)
                     .foregroundStyle(Ink.cream)
@@ -221,7 +292,6 @@ struct RemoteView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
         }
-        .buttonStyle(RowStyle())
     }
 
     private var credits: some View {

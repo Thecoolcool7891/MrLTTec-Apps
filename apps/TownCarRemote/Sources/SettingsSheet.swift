@@ -6,6 +6,10 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("style") private var style = "tiles"
     @AppStorage("trunkAngle") private var trunkAngle = 38.0
+    @AppStorage("holdToPress") private var holdToPress = true
+    @State private var showLog = false
+    @State private var showHealth = false
+    @State private var showPhones = false
     var resetTrunk: () -> Void
 
     @State private var powerOn = false
@@ -40,6 +44,29 @@ struct SettingsSheet: View {
                     }
                     .padding(3)
                     .background(Ink.seg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+
+                SettingRow(title: "Press and hold",
+                           note: "Unlock, Unlock all doors and Trunk need a half-second hold so a bump can't set them off. Lock is always a quick tap.") {
+                    Toggle("", isOn: $holdToPress)
+                        .labelsHidden().tint(Ink.brown)
+                }
+
+                SettingRow(title: "Activity log",
+                           note: "Every Lock, Unlock and Trunk press, with the time and which phone did it.") {
+                    PillButton(title: "Open") { showLog = true }
+                }
+
+                SettingRow(title: "ESP32 health",
+                           note: "Firmware, how long it's been running, last restart reason, signal and memory.") {
+                    PillButton(title: "Open") { showHealth = true }
+                }
+
+                if link.info?.owner == true {
+                    SettingRow(title: "Phones",
+                               note: "See every paired iPhone and rename them. Only shown on the owner's phone.") {
+                        PillButton(title: "Open") { showPhones = true }
+                    }
                 }
 
                 SettingRow(title: "Trunk picture",
@@ -119,6 +146,9 @@ struct SettingsSheet: View {
         .onChange(of: link.info?.backup) { _, v in if let v = v { backupOn = v } }
         .sheet(isPresented: $showWifi) { WifiPasswordSheet() }
         .sheet(isPresented: $showUpdate) { UpdateSheet() }
+        .sheet(isPresented: $showLog) { ActivityLogView() }
+        .sheet(isPresented: $showHealth) { HealthView() }
+        .sheet(isPresented: $showPhones) { PhonesView() }
         .alert("Forget all phones?", isPresented: $askForget) {
             SecureField("6-digit PIN", text: $forgetPin)
                 .keyboardType(.numberPad)
