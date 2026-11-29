@@ -1,10 +1,10 @@
 {
-  "name": "F&L's Town Car Remote",
+  "name": "F+L Town Car Remote",
   "scheme": "TownCarRemote",
   "bundleIdentifier": "com.mrlttec.towncarremote",
   "developerName": "MrLTTec",
   "subtitle": "Lock, unlock and pop the trunk over Bluetooth.",
-  "localizedDescription": "F&L's Town Car Remote talks to the ESP32 hidden in the 2003 Lincoln Town Car over Bluetooth. Open the app, it finds the car, and you can Lock, Unlock the driver door, Unlock all doors, or pop the Trunk, with a little drawing of the car that shows what happened. Pairing is protected by your own 6-digit PIN. Settings has power saving, a backup Wi-Fi web page, changing the Wi-Fi password, and wireless updates for the ESP32 straight from the Files app. Made by LandonTec. Car bought by Fernando.",
+  "localizedDescription": "F+L Town Car Remote talks to the ESP32 hidden in the 2003 Lincoln Town Car over Bluetooth. Open the app, it finds the car, and you can Lock, Unlock the driver door, Unlock all doors, or pop the Trunk, with a little drawing of the car that shows what happened. Pairing is protected by your own 6-digit PIN. Settings has power saving, a backup Wi-Fi web page, changing the Wi-Fi password, and wireless updates for the ESP32 straight from the Files app. Made by LandonTec. Car bought by Fernando.",
   "tintColor": "#C9A24E",
   "category": "utilities",
   "minOSVersion": "26.0",

@@ -1,5 +1,5 @@
 # XcodeGen spec — the GitHub Actions build turns this into TownCarRemote.xcodeproj.
-# F&L's Town Car Remote: talks to the ESP32 in the 2003 Town Car over Bluetooth.
+# F+L Town Car Remote: talks to the ESP32 in the 2003 Town Car over Bluetooth.
 name: TownCarRemote
 options:
   bundleIdPrefix: com.mrlttec
@@ -20,7 +20,7 @@ targets:
     info:
       path: Sources/Info.plist
       properties:
-        CFBundleDisplayName: "F&L Remote"
+        CFBundleDisplayName: "F+L Remote"
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}

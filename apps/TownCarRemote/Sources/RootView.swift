@@ -100,7 +100,7 @@ struct SearchingView: View {
         }
         switch link.state {
         case .bluetoothOff: return "Turn on Bluetooth in Control Center."
-        case .unauthorized: return "Allow Bluetooth for F&L Remote in Settings."
+        case .unauthorized: return "Allow Bluetooth for F+L Remote in Settings."
         case .unsupported: return "This device can't use Bluetooth."
         case .connecting, .ready: return "Found it. If your iPhone asks for a pairing code, type your 6-digit PIN."
         default: return "Stay near the car. The ESP32 needs to be powered."
