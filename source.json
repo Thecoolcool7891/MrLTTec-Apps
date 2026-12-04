@@ -10,6 +10,15 @@
     {
       "versions": [
         {
+          "version": "1.0.45",
+          "buildVersion": "45",
+          "date": "2026-12-04T17:20:26Z",
+          "localizedDescription": "Add Buzz Lab haptics app and AltStore source pipeline",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/BuzzLab-v1.0.45/BuzzLab-1.0.45.ipa",
+          "size": 358479,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.27",
           "buildVersion": "27",
           "date": "2026-11-15T22:17:46Z",
@@ -86,14 +95,23 @@
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.0.27",
-      "versionDate": "2026-11-15T22:17:46Z",
+      "version": "1.0.45",
+      "versionDate": "2026-12-04T17:20:26Z",
       "versionDescription": "Add Buzz Lab haptics app and AltStore source pipeline",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/BuzzLab-v1.0.27/BuzzLab-1.0.27.ipa",
-      "size": 358480
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/BuzzLab-v1.0.45/BuzzLab-1.0.45.ipa",
+      "size": 358479
     },
     {
       "versions": [
+        {
+          "version": "2.0.45",
+          "buildVersion": "45",
+          "date": "2026-12-04T17:20:26Z",
+          "localizedDescription": "TV (DLNA renderer) controls: volume, mute, sound mode, now playing, seek, repeat/shuffle, picture",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/SmartHome-v2.0.45/SmartHome-2.0.45.ipa",
+          "size": 1732197,
+          "minOSVersion": "26.0"
+        },
         {
           "version": "2.0.31",
           "buildVersion": "31",
@@ -174,15 +192,6 @@
           "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/SmartHome-v2.0.14/SmartHome-2.0.14.ipa",
           "size": 1300137,
           "minOSVersion": "26.0"
-        },
-        {
-          "version": "2.0.13",
-          "buildVersion": "13",
-          "date": "2026-11-14T22:42:59Z",
-          "localizedDescription": "MrLTTec Home: Android/Fire TV over ADB, Apple TV pairing and remote, faster update check",
-          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/SmartHome-v2.0.13/SmartHome-2.0.13.ipa",
-          "size": 1261435,
-          "minOSVersion": "26.0"
         }
       ],
       "name": "MrLTTec Home",
@@ -200,14 +209,23 @@
           "NSLocalNetworkUsageDescription": "Finds and controls the TVs, speakers and lights on the Wi-Fi you are connected to."
         }
       },
-      "version": "2.0.31",
-      "versionDate": "2026-11-17T23:28:18Z",
+      "version": "2.0.45",
+      "versionDate": "2026-12-04T17:20:26Z",
       "versionDescription": "TV (DLNA renderer) controls: volume, mute, sound mode, now playing, seek, repeat/shuffle, picture",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/SmartHome-v2.0.31/SmartHome-2.0.31.ipa",
-      "size": 1732198
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/SmartHome-v2.0.45/SmartHome-2.0.45.ipa",
+      "size": 1732197
     },
     {
       "versions": [
+        {
+          "version": "1.0.45",
+          "buildVersion": "45",
+          "date": "2026-12-04T17:20:26Z",
+          "localizedDescription": "HomeControl watch: full watchOS AppIcon size set (fixes empty AppIcon build error)",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/HomeControl-v1.0.45/HomeControl-1.0.45.ipa",
+          "size": 1972200,
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.0.29",
           "buildVersion": "29",
@@ -285,14 +303,23 @@
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.0.29",
-      "versionDate": "2026-11-16T20:58:22Z",
-      "versionDescription": "MrLTTec Control: bigger Gaming PC tile on Home",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/HomeControl-v1.0.29/HomeControl-1.0.29.ipa",
-      "size": 1683640
+      "version": "1.0.45",
+      "versionDate": "2026-12-04T17:20:26Z",
+      "versionDescription": "HomeControl watch: full watchOS AppIcon size set (fixes empty AppIcon build error)",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/HomeControl-v1.0.45/HomeControl-1.0.45.ipa",
+      "size": 1972200
     },
     {
       "versions": [
+        {
+          "version": "1.0.45",
+          "buildVersion": "45",
+          "date": "2026-12-04T17:20:26Z",
+          "localizedDescription": "Toast: new app for the Toast Bot school assistant (chat, grades, plan, study mode)",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.45/Toast-1.0.45.ipa",
+          "size": 668208,
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.0.30",
           "buildVersion": "30",
@@ -316,14 +343,23 @@
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.0.30",
-      "versionDate": "2026-11-17T03:06:48Z",
+      "version": "1.0.45",
+      "versionDate": "2026-12-04T17:20:26Z",
       "versionDescription": "Toast: new app for the Toast Bot school assistant (chat, grades, plan, study mode)",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.30/Toast-1.0.30.ipa",
-      "size": 668207
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.45/Toast-1.0.45.ipa",
+      "size": 668208
     },
     {
       "versions": [
+        {
+          "version": "1.0.45",
+          "buildVersion": "45",
+          "date": "2026-12-04T17:20:26Z",
+          "localizedDescription": "PDFScanner: custom AVFoundation+Vision camera (Auto/Manual, edge detect, perspective crop); match MrLTTec Control tan theme; brown/tan icon; remove in-app logo",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/PDFScanner-v1.0.45/PDFScanner-1.0.45.ipa",
+          "size": 261734,
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.0.34",
           "buildVersion": "34",
@@ -350,14 +386,23 @@
           "NSPhotoLibraryAddUsageDescription": "Used to save your scans to Photos."
         }
       },
-      "version": "1.0.34",
-      "versionDate": "2026-11-29T01:46:23Z",
+      "version": "1.0.45",
+      "versionDate": "2026-12-04T17:20:26Z",
       "versionDescription": "PDFScanner: custom AVFoundation+Vision camera (Auto/Manual, edge detect, perspective crop); match MrLTTec Control tan theme; brown/tan icon; remove in-app logo",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/PDFScanner-v1.0.34/PDFScanner-1.0.34.ipa",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/PDFScanner-v1.0.45/PDFScanner-1.0.45.ipa",
       "size": 261734
     },
     {
       "versions": [
+        {
+          "version": "3.0.45",
+          "buildVersion": "45",
+          "date": "2026-12-04T17:20:26Z",
+          "localizedDescription": "TownCarRemote: press and hold, test mode, distance meter, activity log, ESP32 health, phones list, built-in firmware 3.1 update",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.45/TownCarRemote-3.0.45.ipa",
+          "size": 1280249,
+          "minOSVersion": "26.0"
+        },
         {
           "version": "3.0.42",
           "buildVersion": "42",
@@ -448,28 +493,28 @@
           "NSLocationWhenInUseUsageDescription": "Shows the weather where you are on the remote screen."
         }
       },
-      "version": "3.0.42",
-      "versionDate": "2026-11-29T20:12:32Z",
+      "version": "3.0.45",
+      "versionDate": "2026-12-04T17:20:26Z",
       "versionDescription": "TownCarRemote: press and hold, test mode, distance meter, activity log, ESP32 health, phones list, built-in firmware 3.1 update",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.42/TownCarRemote-3.0.42.ipa",
-      "size": 1280248
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.45/TownCarRemote-3.0.45.ipa",
+      "size": 1280249
     }
   ],
   "news": [
     {
-      "title": "Toast 1.0.30 is here",
-      "identifier": "toast-1.0.30",
+      "title": "Toast 1.0.45 is here",
+      "identifier": "toast-1.0.45",
       "caption": "MrLTTec's school assistant as a real iPhone app. Chat with Toast, see grades, what's due, tests and goals, over Tailscale.\n\nWhat's new:\n• Chat with Toast and send photos, camera shots, PDFs and text files\n• Home: today's schedule, tests, what's due, grades and GPA, goals, reminders\n• Grades: every class with a live Focus read, zeros worth fixing, every assignment\n• Plan: due work, test tracker, grade goals, reminders\n• Study mode: Toast quizzes you one question at a time\n• Remind feed, weekly recap, morning brief, Toast's notebook",
-      "date": "2026-11-17T03:06:48Z",
+      "date": "2026-12-04T17:20:26Z",
       "tintColor": "#583814",
       "notify": false,
       "appID": "com.mrlttec.toast"
     },
     {
-      "title": "MrLTTec Control 1.0.29 is here",
-      "identifier": "mrlttec-control-1.0.29",
+      "title": "MrLTTec Control 1.0.45 is here",
+      "identifier": "mrlttec-control-1.0.45",
       "caption": "Run the whole room from your iPhone: lights, TV, music and the gaming PC, on your home Wi-Fi or anywhere over Tailscale.\n\nWhat's new:\n• Fast TV buttons: at home, remote buttons, apps and typing go straight from your phone to the TV (turn on in Settings, press OK on the TV once)\n• Big Now Playing page: drag the progress bar, shuffle, repeat, volume and Up Next\n• New Music tab: search all your songs, MrLTTec Favorites / Brazileroas / All songs, Shuffle, cover art\n• New TV remote with power and input, plus YouTube, MrLTTec Music, Live TV and MovieBox buttons\n• Type on TV\n• Tap the Gaming PC card for its stats and to launch Steam, Fortnite, Minecraft or Discord\n• Phone volume buttons change the TV volume (Settings)\n• Open MrLTTec Home from Settings\n• Faster buttons: the screen changes right away",
-      "date": "2026-11-16T20:58:22Z",
+      "date": "2026-12-04T17:20:26Z",
       "tintColor": "#45342B",
       "notify": false,
       "imageURL": "https://raw.githubusercontent.com/Thecoolcool7891/MrLTTec-Apps/main/news/images/mrlttec-control.png",
