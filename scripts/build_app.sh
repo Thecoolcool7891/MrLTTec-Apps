@@ -16,11 +16,13 @@ IPA="$SCHEME-$VERSION.ipa"
 echo "::group::Build $NAME $VERSION"
 pushd "$DIR" >/dev/null
 xcodegen generate
+# No "-sdk iphoneos": it pins every target to the iOS SDK, which breaks an embedded watchOS app
+# (it would compile for iphoneos and fail). "-destination generic/platform=iOS" already builds the
+# iOS app for iphoneos and lets a watch app dependency build for watchos.
 xcodebuild \
   -project "$SCHEME.xcodeproj" \
   -scheme "$SCHEME" \
   -configuration Release \
-  -sdk iphoneos \
   -destination 'generic/platform=iOS' \
   -derivedDataPath build \
   MARKETING_VERSION="$VERSION" \
