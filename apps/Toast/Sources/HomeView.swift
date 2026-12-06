@@ -297,9 +297,12 @@ struct GradesCard: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                Note(text: "No grades read yet. Open the Grades tab.")
+                Note(text: "No grades read yet. Tap here to open the Grades tab.")
             }
         }
+        // Tapping anywhere on the card opens the Grades tab.
+        .contentShape(Rectangle())
+        .onTapGesture { model.tab = 2 }
     }
 }
 
