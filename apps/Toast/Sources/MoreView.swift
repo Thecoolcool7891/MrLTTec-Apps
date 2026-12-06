@@ -71,6 +71,7 @@ struct MoreLink<Destination: View>: View {
                 Spacer()
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Tan.faint)
             }
+            .contentShape(Rectangle())  // the whole tile is tappable, not just the text
         }
         .buttonStyle(.plain)
     }
@@ -118,6 +119,7 @@ struct StudyView: View {
                                 TestRow(test: t)
                                 Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Tan.brown)
                             }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }

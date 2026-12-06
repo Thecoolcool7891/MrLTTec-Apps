@@ -145,6 +145,7 @@ struct PairView: View {
                             Spacer()
                             Image(systemName: showServer ? "chevron.up" : "chevron.down").foregroundStyle(Tan.faint)
                         }
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     if showServer {

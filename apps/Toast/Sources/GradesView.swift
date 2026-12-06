@@ -11,6 +11,7 @@ struct GradesView: View {
                 ForEach(g.classes) { c in
                     NavigationLink(value: c) {
                         ClassRow(item: c)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }

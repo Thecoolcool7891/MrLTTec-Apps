@@ -91,6 +91,7 @@ struct DueGroup: View {
                 if let url = URL(string: item.url), !item.url.isEmpty {
                     Link(destination: url) {
                         DueRow(item: item)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 } else {
