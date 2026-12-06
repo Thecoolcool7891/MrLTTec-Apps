@@ -312,6 +312,15 @@
     {
       "versions": [
         {
+          "version": "1.0.47",
+          "buildVersion": "47",
+          "date": "2026-12-06T18:47:48Z",
+          "localizedDescription": "Toast: tapping the Grades card on Home opens the Grades tab",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.47/Toast-1.0.47.ipa",
+          "size": 668904,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.46",
           "buildVersion": "46",
           "date": "2026-12-06T18:28:47Z",
@@ -352,11 +361,11 @@
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.0.46",
-      "versionDate": "2026-12-06T18:28:47Z",
-      "versionDescription": "Toast: connect over HTTPS (Tailscale Funnel) so Tailscale isn't needed; https only; sign in with the Telegram /app code",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.46/Toast-1.0.46.ipa",
-      "size": 667888
+      "version": "1.0.47",
+      "versionDate": "2026-12-06T18:47:48Z",
+      "versionDescription": "Toast: tapping the Grades card on Home opens the Grades tab",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.47/Toast-1.0.47.ipa",
+      "size": 668904
     },
     {
       "versions": [
@@ -511,10 +520,10 @@
   ],
   "news": [
     {
-      "title": "Toast 1.0.46 is here",
-      "identifier": "toast-1.0.46",
+      "title": "Toast 1.0.47 is here",
+      "identifier": "toast-1.0.47",
       "caption": "MrLTTec's school assistant as a real iPhone app. Chat with Toast, see grades, what's due, tests and goals, over Tailscale.\n\nWhat's new:\n• Chat with Toast and send photos, camera shots, PDFs and text files\n• Home: today's schedule, tests, what's due, grades and GPA, goals, reminders\n• Grades: every class with a live Focus read, zeros worth fixing, every assignment\n• Plan: due work, test tracker, grade goals, reminders\n• Study mode: Toast quizzes you one question at a time\n• Remind feed, weekly recap, morning brief, Toast's notebook",
-      "date": "2026-12-06T18:28:47Z",
+      "date": "2026-12-06T18:47:48Z",
       "tintColor": "#583814",
       "notify": false,
       "appID": "com.mrlttec.toast"
