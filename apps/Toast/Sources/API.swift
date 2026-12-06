@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Talks to the Toast Bot server (FastAPI on the mini PC) over Tailscale.
+/// Talks to the Toast Bot server (FastAPI on the mini PC) through Tailscale Funnel (works with or without Tailscale on).
 /// Sign-in: a 6-digit code Toast texts you on Telegram (/app) is traded for a device token, kept in the Keychain.
 
 struct APIError: LocalizedError {
@@ -60,13 +60,16 @@ enum Keychain {
 }
 
 enum API {
-    /// The mini PC's Tailscale address (same one MrLTTec Control uses). Changeable in Settings.
-    static let defaultServer = "http://100.67.247.123:8787"
+    /// Toast's HTTPS address (Tailscale Funnel), reachable from anywhere. Changeable in Settings.
+    static let defaultServer = "https://mrlttecserver.tail1dd32d.ts.net"
+    /// Older versions saved this Tailscale-only address; it moves to the new default by itself.
+    static let oldServers = ["http://100.67.247.123:8787", "http://mrlttecserver.tail1dd32d.ts.net"]
 
     static var server: String {
         get {
             let s = UserDefaults.standard.string(forKey: "server") ?? ""
-            return s.isEmpty ? defaultServer : s
+            if s.isEmpty || oldServers.contains(s) { return defaultServer }
+            return s
         }
         set { UserDefaults.standard.set(clean(newValue), forKey: "server") }
     }
@@ -74,7 +77,7 @@ enum API {
     static func clean(_ raw: String) -> String {
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if s.isEmpty { return "" }
-        if !s.lowercased().hasPrefix("http://") && !s.lowercased().hasPrefix("https://") { s = "http://" + s }
+        if !s.lowercased().hasPrefix("http://") && !s.lowercased().hasPrefix("https://") { s = "https://" + s }
         while s.hasSuffix("/") { s.removeLast() }
         return s
     }
@@ -178,7 +181,7 @@ enum API {
                 return "Toast took too long to answer. Try again."
             case .notConnectedToInternet, .cannotConnectToHost, .cannotFindHost, .networkConnectionLost,
                  .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed:
-                return "Can't reach Toast. Is Tailscale on, and is the mini PC on?"
+                return "Can't reach Toast. Check your internet, and make sure the mini PC is on."
             case .cancelled:
                 return "Cancelled."
             default:

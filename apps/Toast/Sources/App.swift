@@ -113,9 +113,8 @@ struct PairView: View {
                 Text("Your school assistant").font(.subheadline).foregroundStyle(Tan.muted)
 
                 Card(title: "Sign in", icon: "key.fill") {
-                    step("1", "Turn on Tailscale on this phone.")
-                    step("2", "In Telegram, text /app to Toast.")
-                    step("3", "Type the 6-digit code it sends you.")
+                    step("1", "In Telegram, text /app to Toast.")
+                    step("2", "Type the 6-digit code it sends you (it works once, for 5 minutes).")
                     TextField("000000", text: $code)
                         .keyboardType(.numberPad)
                         .textContentType(.oneTimeCode)
@@ -155,7 +154,7 @@ struct PairView: View {
                             .autocorrectionDisabled()
                             .font(.callout.monospaced())
                             .foregroundStyle(Tan.text)
-                        Note(text: "The mini PC's Tailscale address. Only change it if Toast moved.")
+                        Note(text: "Toast's address. Only change it if Toast moved.")
                     }
                 }
             }

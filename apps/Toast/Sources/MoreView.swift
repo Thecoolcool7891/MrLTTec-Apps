@@ -488,7 +488,7 @@ struct SettingsView: View {
                 if let n = note {
                     Note(text: n)
                 }
-                Note(text: "Only reachable with Tailscale on.")
+                Note(text: "Works anywhere, Tailscale not needed. Only your signed-in phones can use it.")
             }
             Card(title: "Notifications", icon: "bell.badge.fill") {
                 Note(text: "Telegram is still the fastest way Toast reaches you. This app also checks for new alerts in the background when iOS lets it.")

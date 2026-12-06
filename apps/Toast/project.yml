@@ -33,10 +33,7 @@ targets:
         # Checks for new Toast alerts now and then while the app is closed (best effort).
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.mrlttec.toast.refresh]
-        # Plain http to the Tailscale address (100.x). Only NSAllowsArbitraryLoads: when NSAllowsLocalNetworking is
-        # also set, iOS ignores NSAllowsArbitraryLoads, and 100.x isn't "local", so http to it gets blocked.
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
+        # HTTPS only (Toast is at https://...ts.net through Tailscale Funnel), so no ATS exceptions.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mrlttec.toast
