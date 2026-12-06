@@ -493,7 +493,7 @@ struct SettingsView: View {
                 Note(text: "Works anywhere, Tailscale not needed. Only your signed-in phones can use it.")
             }
             Card(title: "Notifications", icon: "bell.badge.fill") {
-                Note(text: "Telegram is still the fastest way Toast reaches you. This app also checks for new alerts in the background when iOS lets it.")
+                Note(text: "iOS rarely wakes this app up, so its own alerts can be late. For instant ones, text /ntfy to Toast on Telegram and add the topic in the free ntfy app. Tapping those opens Toast.")
                 BrownButton(title: "Allow notifications", icon: "bell") {
                     Background.askPermission()
                     Background.schedule()

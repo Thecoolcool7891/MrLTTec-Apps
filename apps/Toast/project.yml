@@ -33,6 +33,10 @@ targets:
         # Checks for new Toast alerts now and then while the app is closed (best effort).
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.mrlttec.toast.refresh]
+        # mrlttectoast://chat (or grades/plan/home) opens the app on that tab; ntfy notifications use it.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.mrlttec.toast
+            CFBundleURLSchemes: [mrlttectoast]
         # HTTPS only (Toast is at https://...ts.net through Tailscale Funnel), so no ATS exceptions.
     settings:
       base:

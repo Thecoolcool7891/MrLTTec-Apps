@@ -38,6 +38,13 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .toastSignedOut).receive(on: RunLoop.main)) { _ in
             model.signOut()
         }
+        .onOpenURL { url in
+            // From an ntfy notification: mrlttectoast://chat, //grades, //plan, //home
+            guard url.scheme?.lowercased() == "mrlttectoast" else { return }
+            let tabs = ["home": 0, "chat": 1, "grades": 2, "plan": 3, "more": 4]
+            if let t = tabs[(url.host ?? "chat").lowercased()] { model.tab = t }
+            if model.paired { Task { await model.refreshAll() } }
+        }
         .task(id: model.paired) {
             await model.runLoop()
         }
