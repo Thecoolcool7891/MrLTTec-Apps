@@ -453,6 +453,14 @@ struct NoteItem: Decodable {
 
 struct NotesReply: Decodable { let items: [NoteItem] }
 
+struct VoiceReply: Decodable {
+    let heard: String
+    let reply: String
+    let audio: String?
+    let user_id: Int?
+    let reply_id: Int?
+}
+
 struct ChatReply: Decodable {
     let reply: String
     let heads_up: [String]

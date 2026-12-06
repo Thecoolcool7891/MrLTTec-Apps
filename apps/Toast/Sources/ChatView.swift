@@ -14,6 +14,7 @@ struct ChatView: View {
     @State private var showCamera = false
     @State private var attachProblem: String?
     @FocusState private var focused: Bool
+    @StateObject private var recorder = Recorder()
 
     private let chips = ["what's due", "my grades", "what tests do i have", "quiz me", "what should i do first"]
     private let maxFiles = 4
@@ -21,7 +22,7 @@ struct ChatView: View {
     var body: some View {
         VStack(spacing: 0) {
             messageList
-            if let p = attachProblem {
+            if let p = attachProblem ?? recorder.problem {
                 Text(p).font(.caption).foregroundStyle(Tan.bad).padding(.horizontal, 14).padding(.vertical, 4)
             }
             if text.isEmpty && attachments.isEmpty && !focused {
@@ -156,7 +157,58 @@ struct ChatView: View {
         }
     }
 
+    /// While recording: red dot + timer, X to throw it away, arrow to send (like Telegram).
+    private var recordingBar: some View {
+        HStack(spacing: 12) {
+            Button {
+                recorder.cancel()
+                Haptic.tap()
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 30))
+                    .foregroundStyle(Tan.faint)
+            }
+            .buttonStyle(.plain)
+            HStack(spacing: 8) {
+                Circle().fill(Color.red).frame(width: 10, height: 10)
+                Text("Recording  " + voiceClock(recorder.seconds))
+                    .font(.body.monospacedDigit())
+                    .foregroundStyle(Tan.text)
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(Tan.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            Button {
+                if let d = recorder.stop() {
+                    Task { await model.sendVoice(d) }
+                }
+            } label: {
+                Image(systemName: "arrow.up.circle.fill")
+                    .font(.system(size: 32))
+                    .foregroundStyle(Tan.brown)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(Tan.bar)
+    }
+
+    private var showMic: Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty
+    }
+
+    @ViewBuilder
     private var inputBar: some View {
+        if recorder.recording {
+            recordingBar
+        } else {
+            typingBar
+        }
+    }
+
+    private var typingBar: some View {
         HStack(alignment: .bottom, spacing: 8) {
             Menu {
                 Button {
@@ -191,14 +243,28 @@ struct ChatView: View {
                 .padding(.vertical, 9)
                 .background(Tan.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Tan.line, lineWidth: 0.5))
-            Button {
-                sendNow()
-            } label: {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 32))
-                    .foregroundStyle(canSend ? Tan.brown : Tan.faint)
+            if showMic {
+                Button {
+                    focused = false
+                    recorder.onAutoStop = { d in Task { await model.sendVoice(d) } }
+                    Task { await recorder.start() }
+                } label: {
+                    Image(systemName: "mic.circle.fill")
+                        .font(.system(size: 32))
+                        .foregroundStyle(model.sending ? Tan.faint : Tan.brown)
+                }
+                .buttonStyle(.plain)
+                .disabled(model.sending)
+            } else {
+                Button {
+                    sendNow()
+                } label: {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: 32))
+                        .foregroundStyle(canSend ? Tan.brown : Tan.faint)
+                }
+                .disabled(!canSend)
             }
-            .disabled(!canSend)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -376,6 +442,13 @@ struct Bubble: View {
                 VStack(alignment: mine ? .trailing : .leading, spacing: 3) {
                     if let label = noteLabel {
                         Text(label).font(.caption2.weight(.bold)).foregroundStyle(Tan.muted)
+                    }
+                    if let a = msg.audio {
+                        VoicePlayButton(id: msg.id, data: a, mine: mine)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(Tan.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Tan.line, lineWidth: 0.5))
                     }
                     Text(msg.text)
                         .font(.body)

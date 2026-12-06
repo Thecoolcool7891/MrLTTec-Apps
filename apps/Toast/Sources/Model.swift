@@ -13,6 +13,7 @@ struct ChatMsg: Identifiable, Equatable {
     let kind: String      // chat | note | local
     let serverId: Int?
     var source: String = ""
+    var audio: Data? = nil  // Toast's spoken answer to a voice message (only kept while the app is open)
 }
 
 /// A file picked to send with the next message.
@@ -204,9 +205,12 @@ final class AppModel: ObservableObject {
     func loadHistory() async {
         do {
             let h: HistoryReply = try await API.get("/api/history?limit=120", timeout: 25)
+            var sounds: [String: Data] = [:]  // keep voice replies playable after a refresh
+            for m in messages { if let a = m.audio { sounds[m.id] = a } }
             messages = h.items.map { item in
-                ChatMsg(id: item.kind + "-\(item.id)", role: item.role, text: item.text, date: Stamp.parse(item.ts),
-                        kind: item.kind, serverId: item.id, source: item.source)
+                let id = item.kind + "-\(item.id)"
+                return ChatMsg(id: id, role: item.role, text: item.text, date: Stamp.parse(item.ts),
+                               kind: item.kind, serverId: item.id, source: item.source, audio: sounds[id])
             }
             lastNoteId = max(lastNoteId, h.last_note_id)
             historyLoaded = true
@@ -274,6 +278,48 @@ final class AppModel: ObservableObject {
             messages.append(ChatMsg(id: "local-" + UUID().uuidString, role: "info",
                                     text: "Didn't send: " + error.localizedDescription, date: Date(), kind: "local",
                                     serverId: nil))
+            Haptic.fail()
+        }
+    }
+
+    /// Send a recording: Toast hears it, answers in text, and says the answer out loud.
+    func sendVoice(_ data: Data) async {
+        if sending { return }
+        sending = true
+        defer { sending = false }
+        let localId = "local-" + UUID().uuidString
+        messages.append(ChatMsg(id: localId, role: "user", text: "🎤 Voice message", date: Date(), kind: "local",
+                                serverId: nil))
+        do {
+            let r: VoiceReply = try await API.send("/api/voice", json: ["audio": data.base64EncodedString()],
+                                                   timeout: 280)
+            if let i = messages.firstIndex(where: { $0.id == localId }) {
+                var id = localId
+                var kind = "local"
+                if let uid = r.user_id {
+                    id = "chat-\(uid)"
+                    kind = "chat"
+                }
+                messages[i] = ChatMsg(id: id, role: "user", text: "🎤 " + r.heard, date: messages[i].date,
+                                      kind: kind, serverId: r.user_id, source: "app")
+            }
+            var replyId = "local-" + UUID().uuidString
+            var replyKind = "local"
+            if let rid = r.reply_id {
+                replyId = "chat-\(rid)"
+                replyKind = "chat"
+            }
+            var sound: Data? = nil
+            if let a = r.audio { sound = Data(base64Encoded: a) }
+            messages.append(ChatMsg(id: replyId, role: "assistant", text: r.reply, date: Date(), kind: replyKind,
+                                    serverId: r.reply_id, source: "app", audio: sound))
+            Haptic.tap()
+            Task { await self.loadHome() }
+        } catch {
+            messages.removeAll { $0.id == localId }
+            messages.append(ChatMsg(id: "local-" + UUID().uuidString, role: "info",
+                                    text: "Voice message didn't send: " + error.localizedDescription, date: Date(),
+                                    kind: "local", serverId: nil))
             Haptic.fail()
         }
     }

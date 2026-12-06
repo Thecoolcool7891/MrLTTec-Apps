@@ -30,6 +30,7 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UIUserInterfaceStyle: Light
         NSCameraUsageDescription: Take a photo of homework or notes to send to Toast.
+        NSMicrophoneUsageDescription: Record voice messages to send to Toast.
         # Checks for new Toast alerts now and then while the app is closed (best effort).
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.mrlttec.toast.refresh]
