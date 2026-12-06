@@ -312,6 +312,15 @@
     {
       "versions": [
         {
+          "version": "1.0.46",
+          "buildVersion": "46",
+          "date": "2026-12-06T18:28:47Z",
+          "localizedDescription": "Toast: connect over HTTPS (Tailscale Funnel) so Tailscale isn't needed; https only; sign in with the Telegram /app code",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.46/Toast-1.0.46.ipa",
+          "size": 667888,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.45",
           "buildVersion": "45",
           "date": "2026-12-04T17:20:26Z",
@@ -333,8 +342,8 @@
       "name": "Toast",
       "bundleIdentifier": "com.mrlttec.toast",
       "developerName": "MrLTTec",
-      "subtitle": "MrLTTec's school assistant, over Tailscale.",
-      "localizedDescription": "The native app for the Toast Bot server. Chat with Toast and send it photos, PDFs and notes. See today's schedule, live grades and GPA, what's due, upcoming tests, grade goals and reminders. Study mode quizzes you one question at a time. It only connects through the owner's Tailscale network and needs a sign-in code from Toast.",
+      "subtitle": "MrLTTec's school assistant.",
+      "localizedDescription": "The native app for the Toast Bot server. Chat with Toast and send it photos, PDFs and notes. See today's schedule, live grades and GPA, what's due, upcoming tests, grade goals and reminders. Study mode quizzes you one question at a time. It connects to the owner's own Toast server and needs a one-time sign-in code from Toast on Telegram.",
       "iconURL": "https://raw.githubusercontent.com/Thecoolcool7891/MrLTTec-Apps/main/apps/Toast/icon.png",
       "tintColor": "#8B5A35",
       "category": "utilities",
@@ -343,11 +352,11 @@
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.0.45",
-      "versionDate": "2026-12-04T17:20:26Z",
-      "versionDescription": "Toast: new app for the Toast Bot school assistant (chat, grades, plan, study mode)",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.45/Toast-1.0.45.ipa",
-      "size": 668208
+      "version": "1.0.46",
+      "versionDate": "2026-12-06T18:28:47Z",
+      "versionDescription": "Toast: connect over HTTPS (Tailscale Funnel) so Tailscale isn't needed; https only; sign in with the Telegram /app code",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.46/Toast-1.0.46.ipa",
+      "size": 667888
     },
     {
       "versions": [
@@ -502,10 +511,10 @@
   ],
   "news": [
     {
-      "title": "Toast 1.0.45 is here",
-      "identifier": "toast-1.0.45",
+      "title": "Toast 1.0.46 is here",
+      "identifier": "toast-1.0.46",
       "caption": "MrLTTec's school assistant as a real iPhone app. Chat with Toast, see grades, what's due, tests and goals, over Tailscale.\n\nWhat's new:\n• Chat with Toast and send photos, camera shots, PDFs and text files\n• Home: today's schedule, tests, what's due, grades and GPA, goals, reminders\n• Grades: every class with a live Focus read, zeros worth fixing, every assignment\n• Plan: due work, test tracker, grade goals, reminders\n• Study mode: Toast quizzes you one question at a time\n• Remind feed, weekly recap, morning brief, Toast's notebook",
-      "date": "2026-12-04T17:20:26Z",
+      "date": "2026-12-06T18:28:47Z",
       "tintColor": "#583814",
       "notify": false,
       "appID": "com.mrlttec.toast"
