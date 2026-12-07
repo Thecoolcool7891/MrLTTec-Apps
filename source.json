@@ -312,6 +312,15 @@
     {
       "versions": [
         {
+          "version": "1.0.51",
+          "buildVersion": "51",
+          "date": "2026-12-07T03:21:57Z",
+          "localizedDescription": "Toast: hold the mic to talk, let go to send, slide left to lock (like Telegram)",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.51/Toast-1.0.51.ipa",
+          "size": 730836,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.50",
           "buildVersion": "50",
           "date": "2026-12-06T19:46:09Z",
@@ -388,11 +397,11 @@
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.0.50",
-      "versionDate": "2026-12-06T19:46:09Z",
-      "versionDescription": "Toast: mic button for voice messages; Toast answers out loud with a play button (like Telegram)",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.50/Toast-1.0.50.ipa",
-      "size": 720493
+      "version": "1.0.51",
+      "versionDate": "2026-12-07T03:21:57Z",
+      "versionDescription": "Toast: hold the mic to talk, let go to send, slide left to lock (like Telegram)",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Toast-v1.0.51/Toast-1.0.51.ipa",
+      "size": 730836
     },
     {
       "versions": [
@@ -547,10 +556,10 @@
   ],
   "news": [
     {
-      "title": "Toast 1.0.50 is here",
-      "identifier": "toast-1.0.50",
+      "title": "Toast 1.0.51 is here",
+      "identifier": "toast-1.0.51",
       "caption": "MrLTTec's school assistant as a real iPhone app. Chat with Toast, see grades, what's due, tests and goals, over Tailscale.\n\nWhat's new:\n• Chat with Toast and send photos, camera shots, PDFs and text files\n• Home: today's schedule, tests, what's due, grades and GPA, goals, reminders\n• Grades: every class with a live Focus read, zeros worth fixing, every assignment\n• Plan: due work, test tracker, grade goals, reminders\n• Study mode: Toast quizzes you one question at a time\n• Remind feed, weekly recap, morning brief, Toast's notebook",
-      "date": "2026-12-06T19:46:09Z",
+      "date": "2026-12-07T03:21:57Z",
       "tintColor": "#583814",
       "notify": false,
       "appID": "com.mrlttec.toast"
