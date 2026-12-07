@@ -71,7 +71,7 @@ final class Recorder: ObservableObject {
         recorder = nil
         recording = false
         if length < 0.6 {
-            problem = "Too short. Tap the mic, talk, then tap send."
+            problem = "Too short. Hold the mic while you talk, then let go."
             return nil
         }
         return try? Data(contentsOf: url)

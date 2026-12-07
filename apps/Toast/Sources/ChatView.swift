@@ -13,6 +13,9 @@ struct ChatView: View {
     @State private var showFiles = false
     @State private var showCamera = false
     @State private var attachProblem: String?
+    @State private var holding = false  // finger is on the mic
+    @State private var locked = false  // slid left: keeps recording hands free
+    @State private var dragX: CGFloat = 0
     @FocusState private var focused: Bool
     @StateObject private var recorder = Recorder()
 
@@ -162,6 +165,7 @@ struct ChatView: View {
         HStack(spacing: 12) {
             Button {
                 recorder.cancel()
+                locked = false
                 Haptic.tap()
             } label: {
                 Image(systemName: "xmark.circle.fill")
@@ -180,6 +184,7 @@ struct ChatView: View {
             .padding(.vertical, 9)
             .background(Tan.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             Button {
+                locked = false
                 if let d = recorder.stop() {
                     Task { await model.sendVoice(d) }
                 }
@@ -201,14 +206,104 @@ struct ChatView: View {
 
     @ViewBuilder
     private var inputBar: some View {
-        if recorder.recording {
+        if recorder.recording && !holding {
             recordingBar
         } else {
             typingBar
         }
     }
 
+    /// Hold to talk, let go to send. Slide left while holding to lock (then X / send, hands free).
+    private var micButton: some View {
+        Image(systemName: "mic.circle.fill")
+            .font(.system(size: 32))
+            .foregroundStyle(model.sending ? Tan.faint : (holding ? Color.red : Tan.brown))
+            .scaleEffect(holding ? 1.4 : 1)
+            .offset(x: holding ? max(dragX, -90) : 0)
+            .animation(.spring(response: 0.25), value: holding)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { v in
+                        if model.sending { return }
+                        if !holding {
+                            holding = true
+                            locked = false
+                            focused = false
+                            recorder.onAutoStop = { d in
+                                locked = false
+                                Task { await model.sendVoice(d) }
+                            }
+                            Task {
+                                await recorder.start()
+                                // let go before it got going (or the mic permission popup took the touch)
+                                if !holding && !locked { recorder.cancel() }
+                            }
+                        }
+                        dragX = min(0, v.translation.width)
+                        if dragX < -70 && recorder.recording && !locked {
+                            locked = true
+                            holding = false
+                            dragX = 0
+                            Haptic.tap()
+                        }
+                    }
+                    .onEnded { _ in
+                        let wasHolding = holding
+                        holding = false
+                        dragX = 0
+                        if locked || !wasHolding { return }
+                        if recorder.recording, let d = recorder.stop() {
+                            Task { await model.sendVoice(d) }
+                        }
+                    }
+            )
+    }
+
+    /// Shown in place of the text box while the mic is held.
+    private var holdHint: some View {
+        HStack(spacing: 8) {
+            Circle().fill(Color.red).frame(width: 10, height: 10)
+            Text(voiceClock(recorder.seconds))
+                .font(.body.monospacedDigit())
+                .foregroundStyle(Tan.text)
+            Spacer()
+            Text("‹ slide left to lock")
+                .font(.subheadline)
+                .foregroundStyle(Tan.muted)
+                .opacity(1 + Double(dragX) / 120)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(Tan.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
     private var typingBar: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            if holding && recorder.recording {
+                holdHint
+            } else {
+                typingFields
+            }
+            if showMic {
+                micButton
+            } else {
+                Button {
+                    sendNow()
+                } label: {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: 32))
+                        .foregroundStyle(canSend ? Tan.brown : Tan.faint)
+                }
+                .disabled(!canSend)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(Tan.bar)
+    }
+
+    private var typingFields: some View {
         HStack(alignment: .bottom, spacing: 8) {
             Menu {
                 Button {
@@ -243,32 +338,7 @@ struct ChatView: View {
                 .padding(.vertical, 9)
                 .background(Tan.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Tan.line, lineWidth: 0.5))
-            if showMic {
-                Button {
-                    focused = false
-                    recorder.onAutoStop = { d in Task { await model.sendVoice(d) } }
-                    Task { await recorder.start() }
-                } label: {
-                    Image(systemName: "mic.circle.fill")
-                        .font(.system(size: 32))
-                        .foregroundStyle(model.sending ? Tan.faint : Tan.brown)
-                }
-                .buttonStyle(.plain)
-                .disabled(model.sending)
-            } else {
-                Button {
-                    sendNow()
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 32))
-                        .foregroundStyle(canSend ? Tan.brown : Tan.faint)
-                }
-                .disabled(!canSend)
-            }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(Tan.bar)
     }
 
     private var canSend: Bool {
