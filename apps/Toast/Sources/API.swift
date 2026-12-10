@@ -220,10 +220,18 @@ struct GPA: Decodable {
     let weighted: Double?
 }
 
+struct QuarterItem: Decodable, Hashable {
+    let id: String
+    let name: String
+}
+
 struct GradesData: Decodable {
     let read_label: String
     let live: Bool
     let quarter: String
+    var quarter_id: String? = nil
+    var current: Bool? = nil
+    var quarters: [QuarterItem]? = nil
     let fried: Bool
     let gpa: GPA
     let classes: [GradeClass]

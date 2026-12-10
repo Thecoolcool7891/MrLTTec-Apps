@@ -4,9 +4,57 @@ import SwiftUI
 struct GradesView: View {
     @EnvironmentObject var model: AppModel
 
+    private var shown: GradesData? {
+        model.gradesQuarter == nil ? model.grades : model.quarterGrades
+    }
+
+    private var title: String {
+        if let q = model.gradesQuarter { return q + " Grades" }
+        return "Grades"
+    }
+
+    /// Quarters to pick from (falls back to Q1-Q4 until the server has said which ones started).
+    private var choices: [QuarterItem] {
+        if !model.quarters.isEmpty { return model.quarters }
+        return ["Q1", "Q2", "Q3", "Q4"].map { QuarterItem(id: $0, name: $0) }
+    }
+
+    /// The big "Grades" title, as a dropdown to pick the quarter.
+    private var titleMenu: some View {
+        Menu {
+            ForEach(choices, id: \.self) { q in
+                let isNow = q.id == model.grades?.quarter_id
+                let picked = (model.gradesQuarter ?? model.grades?.quarter_id) == q.id
+                Button {
+                    Task { await model.pickQuarter(isNow ? nil : q.id) }
+                } label: {
+                    if picked {
+                        Label(q.name + (isNow ? " (now)" : ""), systemImage: "checkmark")
+                    } else {
+                        Text(q.name + (isNow ? " (now)" : ""))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(title)
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(Tan.text)
+                Image(systemName: "chevron.down.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(Tan.brown)
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 4)
+    }
+
     var body: some View {
         Screen {
-            if let g = model.grades {
+            titleMenu
+            if let g = shown {
                 GradesSummary(grades: g, loading: model.gradesLoading)
                 ForEach(g.classes) { c in
                     NavigationLink(value: c) {
@@ -15,8 +63,10 @@ struct GradesView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                BrownButton(title: "What's my GPA if…", icon: "function") {
-                    model.ask("whats my gpa and what would it take to raise it")
+                if model.gradesQuarter == nil {
+                    BrownButton(title: "What's my GPA if…", icon: "function") {
+                        model.ask("whats my gpa and what would it take to raise it")
+                    }
                 }
             } else if model.gradesLoading {
                 ProgressView("Reading Focus…").tint(Tan.brown).padding(.top, 60)
@@ -29,9 +79,11 @@ struct GradesView: View {
                 }
             }
         }
-        .navigationTitle("Grades")
+        .navigationTitle(title)
+        .toolbar(removing: .title)
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: GradeClass.self) { c in
-            ClassDetailView(summary: c)
+            ClassDetailView(summary: c, quarter: model.gradesQuarter)
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -49,7 +101,7 @@ struct GradesView: View {
         }
         .refreshable { await model.loadGrades(live: true) }
         .task {
-            if model.grades == nil { await model.loadGrades(live: false) }
+            if shown == nil { await model.loadGrades(live: false) }
         }
     }
 }
@@ -76,7 +128,10 @@ struct GradesSummary: View {
                     .font(.caption)
                     .foregroundStyle(Tan.muted)
             }
-            Text("This quarter only, not your transcript GPA.").font(.caption2).foregroundStyle(Tan.faint)
+            Text(grades.current == false
+                 ? "The grades Focus posted for that quarter. Tap a class for its assignments."
+                 : "This quarter only, not your transcript GPA.")
+                .font(.caption2).foregroundStyle(Tan.faint)
         }
     }
 }
@@ -108,6 +163,7 @@ struct ClassRow: View {
 struct ClassDetailView: View {
     @EnvironmentObject var model: AppModel
     let summary: GradeClass
+    var quarter: String? = nil
     @State private var detail: ClassDetail?
     @State private var problem: String?
     @State private var loading = false
@@ -244,7 +300,9 @@ struct ClassDetailView: View {
         loading = true
         problem = nil
         do {
-            let d: ClassDetail = try await API.get("/api/grades/class?name=" + API.query(summary.name), timeout: 150)
+            var path = "/api/grades/class?name=" + API.query(summary.name)
+            if let q = quarter { path += "&quarter=" + API.query(q) }
+            let d: ClassDetail = try await API.get(path, timeout: 150)
             detail = d
         } catch {
             problem = error.localizedDescription

@@ -114,6 +114,10 @@ final class AppModel: ObservableObject {
     @Published var grades: GradesData?
     @Published var gradesLoading = false
     @Published var gradesError: String?
+    /// nil = this quarter. "Q1" etc. = an older quarter picked from the Grades title menu (shown only on Grades).
+    @Published var gradesQuarter: String?
+    @Published var quarterGrades: GradesData?
+    @Published var quarters: [QuarterItem] = []
 
     // Chat
     @Published var messages: [ChatMsg] = []
@@ -169,6 +173,7 @@ final class AppModel: ObservableObject {
             home = h
             homeError = nil
             if grades == nil || grades?.live == false { grades = h.grades }
+            if let list = h.grades?.quarters, !list.isEmpty, quarters.isEmpty { quarters = list }
         } catch {
             homeError = error.localizedDescription
         }
@@ -191,13 +196,33 @@ final class AppModel: ObservableObject {
         gradesLoading = true
         defer { gradesLoading = false }
         do {
-            let g: GradesData = try await API.get("/api/grades?live=" + (live ? "true" : "false"), timeout: 150)
-            grades = g
+            if let q = gradesQuarter {
+                let g: GradesData = try await API.get("/api/grades?quarter=" + API.query(q) + "&live="
+                                                      + (live ? "true" : "false"), timeout: 150)
+                if gradesQuarter == q { quarterGrades = g }
+                if let list = g.quarters, !list.isEmpty { quarters = list }
+            } else {
+                let g: GradesData = try await API.get("/api/grades?live=" + (live ? "true" : "false"), timeout: 150)
+                grades = g
+                if let list = g.quarters, !list.isEmpty { quarters = list }
+            }
             gradesError = nil
             if live { Haptic.done() }
         } catch {
             gradesError = error.localizedDescription
         }
+    }
+
+    /// Switch the Grades page to another quarter (nil = back to this one).
+    func pickQuarter(_ id: String?) async {
+        let now = grades?.quarter_id
+        let pick = (id == nil || id == now) ? nil : id
+        if pick == gradesQuarter { return }
+        gradesQuarter = pick
+        quarterGrades = nil
+        gradesError = nil
+        Haptic.tap()
+        if pick != nil || grades == nil { await loadGrades(live: false) }
     }
 
     // MARK: chat
