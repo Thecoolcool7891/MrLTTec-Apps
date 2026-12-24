@@ -12,4 +12,6 @@ Check the core code without an iPhone: `bash Tests-linux/run.sh`
 - `publish.sh "What's new"`: builds, uploads and adds the new version to the Flare source
 - `CastModel.swift`: app state; `App.swift`, `TVScreen.swift`: screens
 
-Live screen mirror: `Sources/ScreenBroadcast` is a ReplayKit extension that serves the newest screen picture on port 8899. `Mirror.swift` opens YouTube on the TV over DIAL, then uses the TV browser's debug port (9222) to send it to that page.
+Live screen mirror: `Sources/ScreenBroadcast` is a ReplayKit extension that serves the screen as an endless H.264 / MPEG-TS video on port 8899. `Mirror.swift` tells the TV to play it over DLNA. It doesn't use the TV's browser.
+
+Open website on TV (Hisense / Sharp VIDAA only): `TVBrowser.swift` opens YouTube over DIAL, which brings the TV's Chrome 49 to the front, then drives it through its debug port (9222). `WebScreen.swift` is the trackpad. The pointer is drawn on the page, and scrolling is JavaScript because that browser has no wheel command.

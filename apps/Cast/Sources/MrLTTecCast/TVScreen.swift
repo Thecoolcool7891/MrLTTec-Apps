@@ -10,6 +10,7 @@ struct TVScreen: View {
     @State private var photo: PhotosPickerItem?
     @State private var importing = false
     @State private var showLog = false
+    @State private var showWeb = false
 
     private var muted: Bool { model.st.muted ?? false }
 
@@ -64,8 +65,15 @@ struct TVScreen: View {
                 Text("Keep this app open while it plays. The TV pulls the video from your iPhone.")
             }
 
+            if TVBrowser.supported(tv) {
+                Section {
+                    Button { showWeb = true } label: { Label("Open website on TV (only on this TV)", systemImage: "globe") }
+                }
+            }
+
             if model.live { mirror }
-            if !model.title.isEmpty { remote }
+            // Also when a video is still on from before, so there is always a way to get rid of it.
+            if !model.title.isEmpty || (model.st.active && !model.live) { remote }
             if !tv.rc.isEmpty { volume }
 
             Section {
@@ -76,6 +84,7 @@ struct TVScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .notes(runner)
         .sheet(isPresented: $showLog) { LogView() }
+        .fullScreenCover(isPresented: $showWeb) { WebScreen(tv: tv) }
         .task { await model.poll() }
         .task { await model.watchMirror() }
         .onChange(of: photo) { _, item in
@@ -116,7 +125,7 @@ struct TVScreen: View {
         } header: {
             Text("Live screen mirror")
         } footer: {
-            Text(model.mirroring ? "You can leave this app now. There's no sound, and the TV runs a couple of seconds behind." : "Stay in this app until your screen shows up. The TV opens YouTube first, that's normal.")
+            Text(model.mirroring ? "You can leave this app now. There's no sound, and the TV runs a few seconds behind." : "Stay in this app until your screen shows up.")
         }
     }
 
@@ -125,7 +134,7 @@ struct TVScreen: View {
     @ViewBuilder private var remote: some View {
         Section {
             VStack(alignment: .leading, spacing: 3) {
-                Text(model.title).font(.headline).lineLimit(2)
+                Text(model.title.isEmpty ? "Already on the TV" : model.title).font(.headline).lineLimit(2)
                 Text(stateText).font(.caption).foregroundStyle(.secondary)
             }
             if model.st.duration > 0 {
@@ -155,6 +164,11 @@ struct TVScreen: View {
                 Spacer()
             }
             .padding(.vertical, 4)
+            if model.working == nil {
+                Button(role: .destructive) { Haptic.tap(); model.takeOff() } label: {
+                    Label("Take video off the TV", systemImage: "xmark.circle.fill").foregroundStyle(.red)
+                }
+            }
             if model.canConvert && model.working == nil {
                 Button { model.convertAndResend() } label: { Label("Black screen? Convert and resend", systemImage: "wand.and.stars") }
             }

@@ -1,33 +1,33 @@
-import CoreImage
 import Foundation
-import ImageIO
 import Network
 
-/// Shows the phone's screen to the TV's browser:
-///   /<token>/tv         the page the TV opens
-///   /<token>/frame.jpg  the next new picture (waits for one)
+/// Serves the live screen:
+///   /<token>/screen.ts  the endless video the TV plays
 ///   /status, /stop      for the app on this phone only
 /// The token is random for every broadcast, so others on the Wi-Fi can't open the screen by guessing the address.
 final class MirrorServer {
     static let port: UInt16 = 8899
     var onStop: (() -> Void)?
 
+    private final class Viewer {
+        let conn: NWConnection
+        var started = false      // has had a keyframe to begin with
+        var waiting = 0          // bytes the TV hasn't taken yet
+        init(_ c: NWConnection) { conn = c }
+    }
+
     private let q = DispatchQueue(label: "mrl.mirror", qos: .userInteractive)
-    private let jpegQ = DispatchQueue(label: "mrl.mirror.jpeg", qos: .userInteractive)
     private let token = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
-    private let ci = CIContext(options: [.cacheIntermediates: false])
-    private var listener: NWListener?
 
     // Everything below is only touched on q.
-    private var frame: (buffer: CVPixelBuffer, turn: CGImagePropertyOrientation)?
-    private var frameNo = 0
-    private var sentNo = 0
-    private var jpeg: Data?
-    private var encoding = false
-    private var waiting: [Int: NWConnection] = [:]
-    private var nextId = 0
-    private var served = 0
-    private var lastAsk = Date.distantPast
+    private var listener: NWListener?
+    private var viewers: [ObjectIdentifier: Viewer] = [:]
+    private var wantKey = false
+    private var asked = 0            // times the TV asked for the video
+    private var taken = 0            // bytes the TV has taken
+
+    var hasViewer: Bool { q.sync { !viewers.isEmpty } }
+    func takeKeyframeRequest() -> Bool { q.sync { defer { wantKey = false }; return wantKey } }
 
     func start() { q.async { self.listen(triesLeft: 10) } }
 
@@ -41,7 +41,6 @@ final class MirrorServer {
         listener = l
         l.newConnectionHandler = { [weak self] c in
             guard let self else { c.cancel(); return }
-            c.stateUpdateHandler = { s in if case .failed = s { c.cancel() } }
             c.start(queue: self.q)
             self.read(c, Data())
         }
@@ -57,63 +56,25 @@ final class MirrorServer {
         q.sync {
             listener?.cancel()
             listener = nil
-            for c in waiting.values { c.cancel() }
-            waiting = [:]
-            frame = nil
+            for v in viewers.values { v.conn.cancel() }
+            viewers = [:]
         }
     }
 
-    func newFrame(_ b: CVPixelBuffer, _ turn: CGImagePropertyOrientation) {
+    func send(_ d: Data, key: Bool) {
         q.async {
-            self.frame = (b, turn)
-            self.frameNo += 1
-            self.flush()
-        }
-    }
-
-    // MARK: Pictures
-
-    /// Makes one picture of the newest frame and gives it to everyone waiting.
-    private func flush() {
-        guard !encoding, !waiting.isEmpty, frameNo > sentNo, let f = frame else { return }
-        encoding = true
-        let no = frameNo
-        jpegQ.async {
-            let img = CIImage(cvPixelBuffer: f.buffer).oriented(f.turn)
-            let d = CGColorSpace(name: CGColorSpace.sRGB).flatMap {
-                self.ci.jpegRepresentation(of: img, colorSpace: $0, options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.5])
-            }
-            self.q.async {
-                self.encoding = false
-                self.sentNo = no
-                if let d { self.jpeg = d; self.giveAll(d) }
-                self.flush()
-            }
-        }
-    }
-
-    private func giveAll(_ d: Data) {
-        let all = waiting
-        waiting = [:]
-        for c in all.values { served += 1; reply(c, "200 OK", "image/jpeg", d) }
-    }
-
-    private func askFrame(_ c: NWConnection) {
-        lastAsk = Date()
-        nextId += 1
-        let id = nextId
-        waiting[id] = c
-        flush()
-        // A still screen makes no new frames: send the last one again so the TV knows it's alive.
-        q.asyncAfter(deadline: .now() + 1) {
-            guard let c = self.waiting[id] else { return }
-            if let j = self.jpeg {
-                self.waiting[id] = nil
-                self.served += 1
-                self.reply(c, "200 OK", "image/jpeg", j)
-            } else if !self.encoding {
-                self.waiting[id] = nil
-                self.reply(c, "503 Service Unavailable", "text/plain", Data())
+            for v in self.viewers.values {
+                // Too far behind: skip ahead to the next keyframe instead of adding lag.
+                if v.waiting > 1_500_000 { v.started = false }
+                if !v.started {
+                    if !key || v.waiting > 300_000 { self.wantKey = self.wantKey || v.waiting <= 300_000; continue }
+                    v.started = true
+                }
+                v.waiting += d.count
+                v.conn.send(content: d, completion: .contentProcessed { [weak self, weak v] e in
+                    v?.waiting -= d.count
+                    if e == nil { self?.taken += d.count } else { v?.conn.cancel() }
+                })
             }
         }
     }
@@ -140,27 +101,50 @@ final class MirrorServer {
         let path = parts.count > 1 ? String(parts[1].split(separator: "?").first ?? "") : ""
         switch path {
         case "/status" where Self.isThisPhone(c):
-            let watching = Date().timeIntervalSince(lastAsk) < 4
-            reply(c, "200 OK", "application/json", Data("{\"token\":\"\(token)\",\"served\":\(served),\"watching\":\(watching)}".utf8))
+            reply(c, "200 OK", "application/json", "{\"token\":\"\(token)\",\"asked\":\(asked),\"taken\":\(taken),\"viewers\":\(viewers.count)}")
         case "/stop" where Self.isThisPhone(c):
-            reply(c, "200 OK", "text/plain", Data("ok".utf8))
+            reply(c, "200 OK", "text/plain", "ok")
             q.asyncAfter(deadline: .now() + 0.2) { self.onStop?() }
-        case "/\(token)/tv":
-            reply(c, "200 OK", "text/html; charset=utf-8", Data(Self.page.utf8))
-        case "/\(token)/frame.jpg":
-            askFrame(c)
+        case "/\(token)/screen.ts":
+            stream(c, headOnly: parts[0] == "HEAD")
         default:
-            reply(c, "404 Not Found", "text/plain", Data())
+            reply(c, "404 Not Found", "text/plain", "")
         }
     }
 
-    /// Answers and keeps the connection open for the next request, which saves time on every frame.
-    private func reply(_ c: NWConnection, _ status: String, _ type: String, _ body: Data) {
-        let h = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\nConnection: keep-alive\r\n\r\n"
-        c.send(content: Data(h.utf8) + body, completion: .contentProcessed { [weak self] e in
-            guard e == nil, let self else { c.cancel(); return }
-            self.read(c, Data())
-        })
+    private func stream(_ c: NWConnection, headOnly: Bool) {
+        asked += 1
+        let h = "HTTP/1.1 200 OK\r\nContent-Type: video/mpeg\r\nAccept-Ranges: none\r\nCache-Control: no-cache\r\nConnection: close\r\n" +
+            "transferMode.dlna.org: Streaming\r\ncontentFeatures.dlna.org: DLNA.ORG_OP=00;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=8D100000000000000000000000000000\r\n\r\n"
+        guard !headOnly else {
+            c.send(content: Data(h.utf8), completion: .contentProcessed { _ in c.cancel() })
+            return
+        }
+        let v = Viewer(c)
+        let id = ObjectIdentifier(v)
+        c.stateUpdateHandler = { [weak self] s in
+            switch s {
+            case .failed: c.cancel(); self?.viewers[id] = nil
+            case .cancelled: self?.viewers[id] = nil
+            default: break
+            }
+        }
+        c.send(content: Data(h.utf8), completion: .contentProcessed { _ in })
+        viewers[id] = v
+        wantKey = true
+        watchForClose(c)
+    }
+
+    /// Notices when the TV hangs up, even while nothing is being sent.
+    private func watchForClose(_ c: NWConnection) {
+        c.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] _, _, done, err in
+            if done || err != nil { c.cancel() } else { self?.watchForClose(c) }
+        }
+    }
+
+    private func reply(_ c: NWConnection, _ status: String, _ type: String, _ body: String) {
+        let h = "HTTP/1.1 \(status)\r\nContent-Type: \(type)\r\nContent-Length: \(body.utf8.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+        c.send(content: Data((h + body).utf8), completion: .contentProcessed { _ in c.cancel() })
     }
 
     private static func isThisPhone(_ c: NWConnection) -> Bool {
@@ -171,19 +155,4 @@ final class MirrorServer {
         default: return false
         }
     }
-
-    /// Plain old JavaScript: the TV's browser is Chrome 49. It asks for the next picture only once it has drawn this one.
-    static let page = """
-    <!doctype html><html><head><meta charset="utf-8"><title>iPhone screen</title>
-    <style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
-    img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}</style></head>
-    <body><img id="s"><script>
-    var s=document.getElementById('s'),n=0,last=Date.now();
-    function next(){last=Date.now();s.src='frame.jpg?'+(++n)}
-    s.onload=next;
-    s.onerror=function(){last=Date.now();setTimeout(next,700)};
-    setInterval(function(){if(Date.now()-last>6000)next()},2000);
-    next();
-    </script></body></html>
-    """
 }

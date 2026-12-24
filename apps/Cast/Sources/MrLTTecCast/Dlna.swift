@@ -13,6 +13,7 @@ struct PlayState: Equatable {
     var volume: Int?
     var muted: Bool?
     var playing: Bool { transport == "PLAYING" || transport == "TRANSITIONING" }
+    var active: Bool { playing || transport == "PAUSED_PLAYBACK" }
 }
 
 /// Talks to the TV: AVTransport for playback, RenderingControl for volume.
@@ -30,14 +31,29 @@ enum Dlna {
         return r.text
     }
 
-    static func setUri(_ tv: TV, url: String, type: String, title: String) async throws {
+    static func setUri(_ tv: TV, url: String, type: String, title: String, features: String = DlnaText.features) async throws {
         try await soap(tv.avt, DlnaText.avt, "SetAVTransportURI",
-                       [("CurrentURI", url), ("CurrentURIMetaData", DlnaText.didl(url: url, type: type, title: title))])
+                       [("CurrentURI", url), ("CurrentURIMetaData", DlnaText.didl(url: url, type: type, title: title, features: features))])
     }
 
     static func transport(_ tv: TV, _ action: String) async throws {
         if action == "Play" { try await soap(tv.avt, DlnaText.avt, "Play", [("Speed", "1")]) }
         else { try await soap(tv.avt, DlnaText.avt, action) }
+    }
+
+    /// Play, trying again while the TV is still loading.
+    static func start(_ tv: TV) async throws {
+        for attempt in 1...4 {
+            try Task.checkCancellation()
+            do {
+                try await transport(tv, "Play")
+                CastLog.add("Play accepted")
+                return
+            } catch let e as TransportError where e.code == 701 && attempt < 4 {
+                CastLog.add("TV isn't ready to play yet, trying again")     // 701 = still loading
+                try await Task.sleep(for: .seconds(1))
+            }
+        }
     }
 
     static func seek(_ tv: TV, _ sec: Int) async throws {

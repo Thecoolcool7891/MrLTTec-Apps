@@ -19,7 +19,7 @@ struct BroadcastTapArea: UIViewRepresentable {
     func sizeThatFits(_ p: ProposedViewSize, uiView: Picker, context: Context) -> CGSize? { p.replacingUnspecifiedDimensions() }
 }
 
-/// Live screen mirror: opens YouTube on the TV to wake its browser's debug port, then sends that browser to our page.
+/// Live screen mirror over DLNA: the TV plays the stream made by the ScreenBroadcast extension, like a TV channel.
 enum Mirror {
     static let port = 8899
 
@@ -32,8 +32,9 @@ enum Mirror {
 
     struct Status: Decodable {
         let token: String
-        let served: Int
-        let watching: Bool
+        let asked: Int       // times the TV asked for the video
+        let taken: Int       // bytes it has taken
+        let viewers: Int
     }
 
     /// nil = not broadcasting.
@@ -44,82 +45,51 @@ enum Mirror {
 
     static func stopBroadcast() async { _ = try? await Http.call("http://127.0.0.1:\(port)/stop", timeout: 2) }
 
-    /// The TV's address for opening apps, like http://<tv>:56789/apps
-    static func appsUrl(_ tv: TV) async -> String {
-        let ask = Ssdp.search("urn:dial-multiscreen-org:service:dial:1")
-        let answers = (try? await blocking { LowNet.udpSweep([tv.ip], port: 1900, payloads: [ask], waitMs: 2500, repeats: 2) }) ?? []
-        for loc in Set(answers.compactMap({ Ssdp.location(String(decoding: $0.1, as: UTF8.self)) })) {
-            guard let r = try? await Http.call(loc, timeout: 3), let u = r.header("Application-URL"), let h = URL(string: u)?.host, h == tv.ip else { continue }
-            return u.hasSuffix("/") ? String(u.dropLast()) : u
-        }
-        return "http://\(tv.ip):56789/apps"       // where VIDAA TVs keep it
-    }
-
-    private static func debugSocket(_ tv: TV) async -> DebugPort.Found {
-        guard let r = try? await Http.call("http://\(tv.ip):9222/json/list", timeout: 2), r.status == 200 else { return .closed }
-        return DebugPort.pick(r.text, ip: tv.ip)
-    }
-
-    /// Puts the mirror page on the TV and waits until the TV is really asking for pictures.
+    /// Tells the TV to play the live stream and waits until it is really taking it.
     static func show(on tv: TV, token: String, step: @escaping @MainActor (String) -> Void) async throws {
         guard let me = MediaServer.myAddress(for: tv.ip) else { throw AppError("This iPhone isn't on Wi-Fi, so the TV can't reach it.") }
-        var found = await debugSocket(tv)
-        if case .page = found { CastLog.add("The TV's browser is already open") } else {
-            await step("Opening the TV's browser…")
-            let apps = await appsUrl(tv)
-            CastLog.add("Opening YouTube on the TV to wake its browser: \(apps)/YouTube")
-            let r = try await Http.call(apps + "/YouTube", method: "POST", body: "", headers: ["Content-Type": "text/plain; charset=utf-8"], timeout: 10)
-            CastLog.add("TV answered \(r.status)")
-            guard (200..<300).contains(r.status) else { throw AppError("The TV wouldn't open YouTube (HTTP \(r.status)), which the live mirror needs. Casting a video file still works.") }
-            for _ in 0..<20 {
-                try await Task.sleep(for: .seconds(1))
-                found = await debugSocket(tv)
-                if case .page = found { break }
-            }
-        }
-        guard case .page(let socket) = found else {
-            if case .busy = found { throw AppError("Something else is already controlling the TV's browser. Close YouTube on the TV and try again.") }
-            throw AppError("This TV doesn't let its browser be used for live mirroring. Casting a video file still works.")
-        }
+        let link = "http://\(me):\(port)/\(token)/screen.ts"
         await step("Sending your screen…")
-        let page = "http://\(me):\(port)/\(token)/tv"
-        let before = await status()?.served ?? 0
-        for attempt in 1...3 {
-            // YouTube can still be loading and jump back to its own page, so check and try again.
-            var where_ = socket
-            if attempt > 1, case .page(let s) = await debugSocket(tv) { where_ = s }
-            try await navigate(where_, to: page)
-            CastLog.add("TV browser sent to the mirror page (try \(attempt))")
-            for _ in 0..<6 {
+        var last: Error?
+        var everAsked = false
+        // TVs disagree on what a live stream is called. video/mpeg is what Hisense and Sharp list themselves.
+        for type in ["video/mpeg", "video/mp2t"] {
+            guard let before = await status() else { throw AppError("The screen broadcast stopped.") }
+            do {
+                CastLog.add("Sending the live screen as \(type)")
+                try? await Dlna.transport(tv, "Stop")
+                try await Dlna.setUri(tv, url: link, type: type, title: "iPhone screen", features: DlnaText.liveFeatures)
+                CastLog.add("SetAVTransportURI accepted")
+                try await Dlna.start(tv)
+            } catch {
+                try Task.checkCancellation()
+                CastLog.add(error.localizedDescription)
+                last = error
+                continue
+            }
+            await step("Waiting for the TV…")
+            for _ in 0..<12 {
                 try await Task.sleep(for: .seconds(1))
                 guard let s = await status() else { throw AppError("The screen broadcast stopped.") }
-                if s.served > before + 1 { CastLog.add("The TV is showing your screen"); return }
+                if s.asked > before.asked { everAsked = true }
+                // About 3 seconds of video: it's really playing, not only peeking at the start.
+                if s.viewers > 0 && s.taken - before.taken > 1_500_000 {
+                    CastLog.add("The TV is taking the live screen")
+                    return
+                }
             }
+            let s = await status()
+            CastLog.add("Not playing: the TV asked \((s?.asked ?? 0) - before.asked) times and took \(((s?.taken ?? 0) - before.taken) / 1000) KB")
+            last = nil
         }
-        throw AppError("The TV opened its browser but never asked for your screen. Check that both are on the same Wi-Fi, not a guest network.")
+        if let last { throw last }
+        throw AppError(everAsked ? "The TV opened the live screen but wouldn't keep playing it. Show log has the details."
+                                 : "The TV took the command but never asked this iPhone for the screen. Check that both are on the same Wi-Fi, not a guest network.")
     }
 
-    private static func navigate(_ socket: String, to page: String) async throws {
-        guard let u = URL(string: socket) else { throw AppError("The TV gave a bad browser address.") }
-        let ws = URLSession.shared.webSocketTask(with: u)
-        ws.resume()
-        let limit = Task { try await Task.sleep(for: .seconds(8)); ws.cancel(with: .goingAway, reason: nil) }
-        defer { limit.cancel(); ws.cancel(with: .normalClosure, reason: nil) }
-        do {
-            try await ws.send(.string(DebugPort.navigate(page)))
-            while true {
-                guard case .string(let s) = try await ws.receive() else { continue }
-                if DebugPort.isAnswer(s) { return }
-            }
-        } catch {
-            try Task.checkCancellation()
-            throw AppError("Lost the connection to the TV's browser. Try again.")
-        }
-    }
-
-    /// Closes the page on the TV.
+    /// Ends the live video on the TV.
     static func clearTV(_ tv: TV) async {
-        let apps = await appsUrl(tv)
-        _ = try? await Http.call(apps + "/YouTube/run", method: "DELETE", timeout: 4)
+        try? await Dlna.transport(tv, "Stop")
+        try? await Dlna.setUri(tv, url: "", type: "video/mpeg", title: "")
     }
 }

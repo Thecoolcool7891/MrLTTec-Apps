@@ -34,11 +34,50 @@ func layout(_ d: Data) -> Bool? { let u = URL(fileURLWithPath: NSTemporaryDirect
 check(layout(atom("ftyp", 16) + atom("moov", 50) + atom("mdat", 500)) == true, "index first")
 check(layout(atom("ftyp", 16) + atom("free", 8) + atom("mdat", 500) + atom("moov", 50)) == false, "index last")
 check(layout(Data("\u{1A}not a video at all, sorry".utf8)) == nil && layout(Data()) == nil, "not an mp4")
-let yt = "[{\"type\":\"other\",\"url\":\"x\",\"webSocketDebuggerUrl\":\"ws://h/1\"},{\"type\":\"page\",\"url\":\"https://www.youtube.com/tv?x\",\"webSocketDebuggerUrl\":\"ws://localhost:9222/devtools/page/AB\"}]"
-check(DebugPort.pick(yt, ip: "192.168.1.5") == .page("ws://192.168.1.5:9222/devtools/page/AB"), "finds the YouTube page")
-check(DebugPort.pick("[{\"type\":\"page\",\"url\":\"https://www.youtube.com/tv\"}]", ip: "1") == .busy, "page already controlled")
-check(DebugPort.pick("[]", ip: "1") == .closed && DebugPort.pick("oops", ip: "1") == .closed, "no page")
-check(DebugPort.isAnswer("{\"id\":1,\"result\":{}}") && !DebugPort.isAnswer("{\"method\":\"x\"}"), "browser answers")
-check(((try? JSONSerialization.jsonObject(with: Data(DebugPort.navigate("http://1.2.3.4:8899/ab/tv").utf8))) as? [String: Any])?["method"] as? String == "Page.navigate", "navigate command is valid JSON")
+check(DlnaText.didl(url: "http://1.2.3.4/a", type: "video/mpeg", title: "x", features: DlnaText.liveFeatures).contains("video/mpeg:DLNA.ORG_OP=00;"), "live stream is marked as not seekable")
+
+// The live stream: take the packets apart again and compare.
+var mux = TSMuxer()
+var tsOk = true, sizes = true, next: [Int: UInt8] = [:]
+for n in 0..<70 {
+    let key = n % 30 == 0
+    let au: [UInt8] = [0, 0, 0, 1, 9, 0xF0] + (0..<(n * 397 + (n < 40 ? n : 0))).map { UInt8(truncatingIfNeeded: $0 &* 31 &+ n) }
+    let pts = UInt64(90000 + n * 3000)
+    let ts = mux.frame(au, pts: pts, key: key)
+    if ts.count % 188 != 0 || ts.count < 89 * 188 { sizes = false }
+    var pes: [UInt8] = [], pids: [Int] = []
+    for p in stride(from: 0, to: ts.count, by: 188) {
+        let k = Array(ts[p..<(p + 188)])
+        let pid = Int(k[1] & 0x1F) << 8 | Int(k[2])
+        if k[0] != 0x47 { tsOk = false }
+        pids.append(pid)
+        if pid == 0x1FFF { continue }
+        if let e = next[pid], e != k[3] & 15 { tsOk = false }     // the counter must never skip
+        next[pid] = (k[3] & 15 &+ 1) & 15
+        if pid == 0x100 { pes += k[(k[3] & 0x20 != 0 ? 5 + Int(k[4]) : 4)...] }
+        else {      // PAT / PMT: the checksum over a whole section comes out as 0
+            let len = Int(k[6] & 0x0F) << 8 | Int(k[7])
+            if TSMuxer.crc32(Array(k[5..<(8 + len)])) != 0 { tsOk = false }
+        }
+    }
+    if key != (pids.first == 0) || pes.count < 14 || Array(pes[14...]) != au { tsOk = false; continue }
+    let t = (UInt64(pes[9] & 0x0E) << 29) | (UInt64(pes[10]) << 22) | (UInt64(pes[11] & 0xFE) << 14) | (UInt64(pes[12]) << 7) | (UInt64(pes[13]) >> 1)
+    if t != pts { tsOk = false }
+}
+check(tsOk, "live stream packets come back whole")
+check(sizes, "live stream never runs slower than 4 Mbit/s")
+check(WebText.address("example.com") == "https://example.com" && WebText.address(" http://a.co/x?y=1 ") == "http://a.co/x?y=1" && WebText.address("192.168.1.9:80/a") == "http://192.168.1.9:80/a", "website addresses")
+check(["", "hello", "two words.com", "javascript://a.b", "file:///etc/x", "ftp://a.com"].allSatisfy { WebText.address($0) == nil }, "not websites")
+func ev(_ e: [[String: Any]]) -> [String] { e.map { "\($0["type"]!):\($0["windowsVirtualKeyCode"] ?? $0["text"] ?? "")" } }
+check(ev(WebText.typed("a1!")) == ["rawKeyDown:65", "char:a", "keyUp:65", "rawKeyDown:49", "char:1", "keyUp:49", "char:!"], "typing on the TV")
+check(ev(WebText.typed("\n")) == ["rawKeyDown:13", "char:\r", "keyUp:13"] && ev(WebText.typed("é")) == ["char:é"], "enter and accents")
+check(ev(WebText.press(WebText.left)) == ["rawKeyDown:37"] && ev(WebText.release(WebText.w)) == ["keyUp:87"], "held keys")
+let tabs = "[{\"type\":\"page\",\"url\":\"http://x\",\"webSocketDebuggerUrl\":\"ws://localhost:9222/devtools/page/A\"},{\"type\":\"page\",\"url\":\"http://busy\"},{\"type\":\"page\",\"url\":\"https://www.youtube.com/tv\",\"webSocketDebuggerUrl\":\"ws://h/devtools/page/B\"}]"
+check(WebText.sockets(tabs, ip: "10.0.0.2") == ["ws://10.0.0.2:9222/devtools/page/B", "ws://10.0.0.2:9222/devtools/page/A"] && WebText.sockets("oops", ip: "1").isEmpty, "finds the TV's pages, YouTube first")
+if a.count > 1 && a[1] == "js" {
+    let js = ["where": WebText.whereJs, "pointer": WebText.pointerJs(x: 100, y: 120), "scroll": WebText.scrollJs(x: 100, y: 120, dx: 0, dy: 150), "sametab": WebText.sameTabJs(x: 100, y: 120)]
+    let keys = WebText.typed("a1! é\n") + WebText.press(WebText.w) + WebText.press(WebText.w, again: true) + WebText.release(WebText.w) + WebText.press(WebText.left) + WebText.release(WebText.left) + WebText.press(WebText.delete)
+    print("JS " + String(decoding: try! JSONSerialization.data(withJSONObject: ["js": js, "keys": keys]), as: UTF8.self))
+}
 if a.count > 2, let x = try? String(contentsOfFile: a[1], encoding: .utf8) { print("REAL TV:", Ssdp.parse(x, location: a[2]) as Any) }
 print(bad == 0 ? "ALL PASSED" : "\(bad) FAILED"); exit(bad == 0 ? 0 : 1)

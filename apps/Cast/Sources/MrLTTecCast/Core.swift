@@ -98,7 +98,10 @@ enum DlnaText {
     /// Old Hisense TVs show a black screen (while saying PLAYING) unless the file answers carry exactly this.
     static let features = "DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"
 
-    static func didl(url: String, type: String, title: String) -> String {
+    /// Live: no seeking, and the phone sets the pace.
+    static let liveFeatures = "DLNA.ORG_OP=00;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=8D100000000000000000000000000000"
+
+    static func didl(url: String, type: String, title: String, features: String = features) -> String {
         "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\"><item id=\"1\" parentID=\"0\" restricted=\"1\"><dc:title>\(xmlEscape(title))</dc:title><upnp:class>object.item.videoItem.movie</upnp:class><res protocolInfo=\"http-get:*:\(type):\(features)\">\(xmlEscape(url))</res></item></DIDL-Lite>"
     }
 
@@ -186,31 +189,94 @@ enum Mp4 {
     }
 }
 
-// MARK: - The TV's browser (Chrome debug port 9222)
+// MARK: - Websites on the TV
 
-enum DebugPort {
-    enum Found: Equatable {
-        case closed
-        case busy              // a page is there, but something else is already controlling it
-        case page(String)      // its WebSocket address
+/// Text for the TV's browser. It is Chrome 49, so the JavaScript here has to be the old kind.
+enum WebText {
+    /// "example.com" -> "https://example.com"; nil when it can't be a website.
+    static func address(_ typed: String) -> String? {
+        var s = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.isEmpty, !s.contains(where: { $0.isWhitespace }) else { return nil }
+        if !s.contains("://") {
+            let host = String(s.prefix { $0 != "/" && $0 != ":" && $0 != "?" })
+            s = (isPrivateIp(host) ? "http://" : "https://") + s
+        }
+        guard let u = URL(string: s), let scheme = u.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              let host = u.host, host.contains("."), !host.hasPrefix("."), !host.hasSuffix(".") else { return nil }
+        return s
     }
 
-    /// Picks the YouTube page (or our own mirror page, or whatever page is open) from /json/list.
-    static func pick(_ json: String, ip: String) -> Found {
-        guard let list = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [[String: Any]] else { return .closed }
+    /// Every page in /json/list that nothing else is controlling, YouTube first.
+    static func sockets(_ json: String, ip: String) -> [String] {
+        let list = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [[String: Any]] ?? []
         let pages = list.filter { ($0["type"] as? String ?? "page") == "page" }
-        func has(_ s: String) -> [String: Any]? { pages.first { ($0["url"] as? String ?? "").contains(s) } }
-        guard let p = has("youtube.com/tv") ?? has(":8899/") ?? pages.first else { return .closed }
-        guard let ws = p["webSocketDebuggerUrl"] as? String, let c = URLComponents(string: ws), !c.path.isEmpty else { return .busy }
-        return .page("ws://\(ip):9222\(c.path)")     // some TVs say "localhost" here
+        func yt(_ p: [String: Any]) -> Bool { (p["url"] as? String ?? "").contains("youtube.com/tv") }
+        return (pages.filter(yt) + pages.filter { !yt($0) }).compactMap {
+            guard let ws = $0["webSocketDebuggerUrl"] as? String, let c = URLComponents(string: ws), !c.path.isEmpty else { return nil }
+            return "ws://\(ip):9222\(c.path)"        // some TVs say "localhost" here
+        }
     }
 
-    static func navigate(_ url: String) -> String {
-        "{\"id\":1,\"method\":\"Page.navigate\",\"params\":{\"url\":\"\(url)\"}}"
+    /// A key on the TV: `down` and `up` are separate so games can see it being held.
+    struct Key: Hashable {
+        let label: String
+        let vk: Int              // Windows key number, which is what the debug port wants
+        let code: String
+        var text: String? = nil
     }
 
-    static func isAnswer(_ s: String) -> Bool {
-        ((try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any])?["id"] as? Int == 1
+    static let w = Key(label: "W", vk: 87, code: "KeyW", text: "w"), a = Key(label: "A", vk: 65, code: "KeyA", text: "a")
+    static let s = Key(label: "S", vk: 83, code: "KeyS", text: "s"), d = Key(label: "D", vk: 68, code: "KeyD", text: "d")
+    static let up = Key(label: "arrow.up", vk: 38, code: "ArrowUp"), left = Key(label: "arrow.left", vk: 37, code: "ArrowLeft")
+    static let down = Key(label: "arrow.down", vk: 40, code: "ArrowDown"), right = Key(label: "arrow.right", vk: 39, code: "ArrowRight")
+    static let space = Key(label: "Space", vk: 32, code: "Space", text: " "), enter = Key(label: "Enter", vk: 13, code: "Enter", text: "\r")
+    static let delete = Key(label: "Delete", vk: 8, code: "Backspace")
+
+    static func press(_ k: Key, again: Bool = false) -> [[String: Any]] {
+        var e: [[String: Any]] = [["type": "rawKeyDown", "windowsVirtualKeyCode": k.vk, "nativeVirtualKeyCode": k.vk, "code": k.code, "autoRepeat": again]]
+        if let t = k.text { e.append(["type": "char", "text": t, "autoRepeat": again]) }
+        return e
+    }
+
+    static func release(_ k: Key) -> [[String: Any]] {
+        [["type": "keyUp", "windowsVirtualKeyCode": k.vk, "nativeVirtualKeyCode": k.vk, "code": k.code]]
+    }
+
+    /// What the iPhone keyboard typed, one key at a time. Letters and digits also count as key presses, for sites that listen for those.
+    static func typed(_ s: String) -> [[String: Any]] {
+        s.flatMap { c -> [[String: Any]] in
+            if c.isNewline { return press(enter) + release(enter) }
+            if c == " " { return press(space) + release(space) }
+            if let v = c.asciiValue, c.isLetter || c.isNumber, let u = Character(c.uppercased()).asciiValue {
+                let k = Key(label: "", vk: Int(u), code: (v < 58 ? "Digit" : "Key") + c.uppercased(), text: String(c))
+                return press(k) + release(k)
+            }
+            return [["type": "char", "text": String(c)]]
+        }
+    }
+
+    static let whereJs = "JSON.stringify({href:location.href,title:document.title,failed:/^(chrome-error:|data:text\\/html,chromewebdata)/.test(location.href)||!!document.getElementById('main-frame-error')})"
+
+    /// The TV has no pointer of its own, so one is drawn on the page. Made again when a new page has none.
+    static func pointerJs(x: Int, y: Int) -> String {
+        "(function(){var c=document.getElementById('mrl-pointer');if(!c){c=document.createElement('div');c.id='mrl-pointer';" +
+        "c.style.cssText='position:fixed;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(232,161,48,.85);" +
+        "border:3px solid #fff;box-shadow:0 0 6px #000;box-sizing:border-box;pointer-events:none;z-index:2147483647';" +
+        "(document.body||document.documentElement).appendChild(c)}c.style.left='\(x)px';c.style.top='\(y)px'})()"
+    }
+
+    /// Scrolls whatever is under the pointer, or the page if that can't scroll any further.
+    static func scrollJs(x: Int, y: Int, dx: Int, dy: Int) -> String {
+        "(function(x,y,dx,dy){var e=document.elementFromPoint(x,y),r=document.scrollingElement||document.body;" +
+        "while(e&&e!==r&&e!==document.body&&e!==document.documentElement){var s=getComputedStyle(e),t=e.scrollTop,l=e.scrollLeft;" +
+        "if(/auto|scroll/.test(s.overflowY))e.scrollTop+=dy;if(/auto|scroll/.test(s.overflowX))e.scrollLeft+=dx;" +
+        "if(e.scrollTop!==t||e.scrollLeft!==l)return;e=e.parentElement}window.scrollBy(dx,dy)})(\(x),\(y),\(dx),\(dy))"
+    }
+
+    /// The TV has no tabs, so links that want a new one open in the same page.
+    static func sameTabJs(x: Int, y: Int) -> String {
+        "(function(){window.open=function(u){if(u)location.href=u;return window};var e=document.elementFromPoint(\(x),\(y));" +
+        "while(e&&e.tagName!=='A')e=e.parentElement;if(e&&e.target)e.target='_self'})()"
     }
 }
 

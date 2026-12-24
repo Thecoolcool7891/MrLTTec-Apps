@@ -27,7 +27,7 @@ if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "$T
 bash $D/Tests-linux/run.sh | tail -1
 (cd $D && xtool dev build -c release --ipa)
 cp $D/xtool/MrLTTecCast.ipa "/tmp/$IPA"
-python3 -c "import sys,zipfile; sys.exit(b'frame.jpg' not in zipfile.ZipFile(sys.argv[1]).read('Payload/MrLTTecCast.app/PlugIns/ScreenBroadcast.appex/ScreenBroadcast'))" "/tmp/$IPA" || { echo "The screen mirror code is missing from the build."; exit 1; }
+python3 -c "import sys,zipfile; sys.exit(b'contentFeatures.dlna.org' not in zipfile.ZipFile(sys.argv[1]).read('Payload/MrLTTecCast.app/PlugIns/ScreenBroadcast.appex/ScreenBroadcast'))" "/tmp/$IPA" || { echo "The screen mirror code is missing from the build."; exit 1; }
 gh release create "$TAG" "/tmp/$IPA" -R "$GITHUB_REPOSITORY" --title "MrLTTec Cast $VERSION" --notes "$NOTES"
 
 trap 'rm -f $D/app.json' EXIT

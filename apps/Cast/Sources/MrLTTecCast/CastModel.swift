@@ -122,8 +122,12 @@ final class CastModel: ObservableObject {
         progress = nil
         working = "Getting the video…"
         UIApplication.shared.isIdleTimerDisabled = true
+        let mirrorOn = live
+        mirrorTask?.cancel()
+        withAnimation { mirroring = false; mirrorStep = nil }
         castTask = Task {
             do {
+                if mirrorOn { await Mirror.stopBroadcast() }     // the video takes over from the live screen
                 let src = try await load()
                 try Task.checkCancellation()
                 working = convert ? "Converting for older TVs…" : "Getting it ready…"
@@ -171,17 +175,7 @@ final class CastModel: ObservableObject {
         try? await Dlna.transport(tv, "Stop")        // some TVs refuse a new video while one is loaded
         try await Dlna.setUri(tv, url: link, type: VideoPrep.mime(file), title: title)
         CastLog.add("SetAVTransportURI accepted")
-        for attempt in 1...4 {
-            try Task.checkCancellation()
-            do {
-                try await Dlna.transport(tv, "Play")
-                CastLog.add("Play accepted")
-                break
-            } catch let e as TransportError where e.code == 701 && attempt < 4 {
-                CastLog.add("TV isn't ready to play yet, trying again")     // 701 = still loading
-                try await Task.sleep(for: .seconds(1))
-            }
-        }
+        try await Dlna.start(tv)
         hold = .distantPast
     }
 
@@ -203,7 +197,12 @@ final class CastModel: ObservableObject {
                 withAnimation { live = on }
                 CastLog.add(on ? "Screen broadcast started" : "Screen broadcast ended")
                 if on && sawItOff { startMirror() }
-                if !on { mirrorTask?.cancel(); withAnimation { mirroring = false; mirrorStep = nil } }
+                if !on {
+                    mirrorTask?.cancel()
+                    // Stopped from the iPhone's own red button: take the frozen last picture off the TV too.
+                    if mirroring, let tv = connected { Task { await Mirror.clearTV(tv) } }
+                    withAnimation { mirroring = false; mirrorStep = nil }
+                }
             }
             if !on { sawItOff = true }
             try? await Task.sleep(for: .seconds(1))
@@ -283,6 +282,39 @@ final class CastModel: ObservableObject {
         position = 0
         command { try await Dlna.transport($0, "Stop") }
         UIApplication.shared.isIdleTimerDisabled = false
+    }
+
+    /// Stops the video, unloads it from the TV and clears the remote, so the TV can go back to what it was showing.
+    func takeOff() {
+        guard let tv = connected else { return }
+        cancelCast()
+        let id = castId
+        working = "Taking it off the TV…"
+        castTask = Task {
+            do {
+                do { try await Dlna.transport(tv, "Stop") }
+                catch let e as TransportError where e.code == 701 { CastLog.add("The TV had already stopped") }
+                try Task.checkCancellation()
+                // An empty address unloads the video. Some TVs refuse it, and Stop alone is enough for those.
+                do { try await Dlna.setUri(tv, url: "", type: "video/mp4", title: "") }
+                catch { CastLog.add("The TV wouldn't unload the video, only stop it") }
+                guard castId == id else { return }
+                MediaServer.shared.stopSharing()
+                hold = Date()
+                st.transport = "STOPPED"; st.position = 0; st.duration = 0
+                position = 0
+                original = nil; canConvert = false
+                UIApplication.shared.isIdleTimerDisabled = false
+                CastLog.add("Took the video off the TV")
+                withAnimation { title = ""; working = nil }
+                Haptic.success()
+            } catch {
+                guard castId == id else { return }
+                withAnimation { working = nil }
+                Haptic.error()
+                runner.show(error.localizedDescription, error: true)
+            }
+        }
     }
 
     func seek(_ sec: Int) {
