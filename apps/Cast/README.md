@@ -11,3 +11,5 @@ Check the core code without an iPhone: `bash Tests-linux/run.sh`
 - `VideoPrep.swift`: moves the MP4 index to the front, or converts to 1080p H.264
 - `publish.sh "What's new"`: builds, uploads and adds the new version to the Flare source
 - `CastModel.swift`: app state; `App.swift`, `TVScreen.swift`: screens
+
+Live screen mirror: `Sources/ScreenBroadcast` is a ReplayKit extension that serves the newest screen picture on port 8899. `Mirror.swift` opens YouTube on the TV over DIAL, then uses the TV browser's debug port (9222) to send it to that page.

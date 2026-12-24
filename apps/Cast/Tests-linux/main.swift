@@ -34,5 +34,11 @@ func layout(_ d: Data) -> Bool? { let u = URL(fileURLWithPath: NSTemporaryDirect
 check(layout(atom("ftyp", 16) + atom("moov", 50) + atom("mdat", 500)) == true, "index first")
 check(layout(atom("ftyp", 16) + atom("free", 8) + atom("mdat", 500) + atom("moov", 50)) == false, "index last")
 check(layout(Data("\u{1A}not a video at all, sorry".utf8)) == nil && layout(Data()) == nil, "not an mp4")
+let yt = "[{\"type\":\"other\",\"url\":\"x\",\"webSocketDebuggerUrl\":\"ws://h/1\"},{\"type\":\"page\",\"url\":\"https://www.youtube.com/tv?x\",\"webSocketDebuggerUrl\":\"ws://localhost:9222/devtools/page/AB\"}]"
+check(DebugPort.pick(yt, ip: "192.168.1.5") == .page("ws://192.168.1.5:9222/devtools/page/AB"), "finds the YouTube page")
+check(DebugPort.pick("[{\"type\":\"page\",\"url\":\"https://www.youtube.com/tv\"}]", ip: "1") == .busy, "page already controlled")
+check(DebugPort.pick("[]", ip: "1") == .closed && DebugPort.pick("oops", ip: "1") == .closed, "no page")
+check(DebugPort.isAnswer("{\"id\":1,\"result\":{}}") && !DebugPort.isAnswer("{\"method\":\"x\"}"), "browser answers")
+check(((try? JSONSerialization.jsonObject(with: Data(DebugPort.navigate("http://1.2.3.4:8899/ab/tv").utf8))) as? [String: Any])?["method"] as? String == "Page.navigate", "navigate command is valid JSON")
 if a.count > 2, let x = try? String(contentsOfFile: a[1], encoding: .utf8) { print("REAL TV:", Ssdp.parse(x, location: a[2]) as Any) }
 print(bad == 0 ? "ALL PASSED" : "\(bad) FAILED"); exit(bad == 0 ? 0 : 1)

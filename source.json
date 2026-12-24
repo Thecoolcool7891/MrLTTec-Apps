@@ -565,6 +565,15 @@
     {
       "versions": [
         {
+          "version": "1.1.0",
+          "buildVersion": "2",
+          "date": "2026-12-24T20:41:18Z",
+          "localizedDescription": "New Live screen mirror (very laggy). Hold Clear in the log to bring it back. Mute is now on the left, with volume down in the middle.",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Cast-v1.1.0/MrLTTecCast-1.1.0.ipa",
+          "size": 1539201,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.0.0",
           "buildVersion": "1",
           "date": "2026-12-24T20:23:55Z",
@@ -578,7 +587,7 @@
       "bundleIdentifier": "com.mrlttec.cast",
       "developerName": "MrLTTec",
       "subtitle": "Send videos from your iPhone to your TV.",
-      "localizedDescription": "Cast videos from Photos or Files to TVs on your Wi-Fi, even older smart TVs that don't have AirPlay. Find your TV, tap Connect and pick a video. Includes a remote with play, pause, stop, skip and volume, and can convert videos that old TVs can't show. Works over DLNA with no account or internet needed.",
+      "localizedDescription": "Cast videos from Photos or Files to TVs on your Wi-Fi, even older smart TVs that don't have AirPlay. Find your TV, tap Connect and pick a video. Includes a remote with play, pause, stop, skip and volume, and can convert videos that old TVs can't show. Can also show your live iPhone screen on some TVs (very laggy, no sound). Works over your own Wi-Fi with no account needed.",
       "iconURL": "https://raw.githubusercontent.com/Thecoolcool7891/MrLTTec-Apps/main/apps/Cast/icon.png",
       "tintColor": "#8B5E3C",
       "category": "photo-video",
@@ -589,11 +598,11 @@
           "NSLocalNetworkUsageDescription": "Finds the TVs on your Wi-Fi and sends your videos to them."
         }
       },
-      "version": "1.0.0",
-      "versionDate": "2026-12-24T20:23:55Z",
-      "versionDescription": "First version: send videos from your iPhone to your TV",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Cast-v1.0.0/MrLTTecCast-1.0.0.ipa",
-      "size": 1173707
+      "version": "1.1.0",
+      "versionDate": "2026-12-24T20:41:18Z",
+      "versionDescription": "New Live screen mirror (very laggy). Hold Clear in the log to bring it back. Mute is now on the left, with volume down in the middle.",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Cast-v1.1.0/MrLTTecCast-1.1.0.ipa",
+      "size": 1539201
     }
   ],
   "news": [

@@ -125,11 +125,24 @@ struct LogView: View {
                 .padding(16)
             }
             .defaultScrollAnchor(.bottom)
-            .overlay { if log.lines.isEmpty { ContentUnavailableView("Nothing yet", systemImage: "list.bullet.rectangle") } }
+            .overlay { if log.lines.isEmpty { ContentUnavailableView(log.canBringBack ? "Log cleared" : "Nothing yet", systemImage: "list.bullet.rectangle",
+                                                                                        description: log.canBringBack ? Text("Cleared it by mistake? Hold Clear to bring it back.") : nil) } }
             .navigationTitle("Log")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Clear") { log.clear() } }
+                ToolbarItem(placement: .topBarLeading) {
+                    // Tap clears, holding brings it back.
+                    Text("Clear").foregroundStyle(Theme.gold).padding(.horizontal, 8).contentShape(Rectangle())
+                        .onTapGesture { Haptic.tap(); log.clear() }
+                        .onLongPressGesture(minimumDuration: 0.5) {
+                            guard log.canBringBack else { return }
+                            log.bringBack()
+                            Haptic.success()
+                        }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { log.clear() }
+                        .accessibilityAction(named: "Bring the log back") { log.bringBack() }
+                }
                 ToolbarItem(placement: .topBarTrailing) { ShareLink(item: log.text) }
                 ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
             }

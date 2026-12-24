@@ -45,6 +45,18 @@ struct TVScreen: View {
                         Label("Pick from Photos", systemImage: "photo.on.rectangle")
                     }
                     Button { importing = true } label: { Label("Pick from Files", systemImage: "folder") }
+                    if !model.live {
+                        if Mirror.extensionId != nil {
+                            Label("Live screen mirror (very laggy)", systemImage: "rectangle.on.rectangle")
+                                .foregroundStyle(Theme.gold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .overlay { BroadcastTapArea().opacity(0.02) }
+                        } else {
+                            Button { runner.show("The app that signed MrLTTec Cast left out its screen mirror part, so this can't work until it's signed with app extensions kept.", error: true) } label: {
+                                Label("Live screen mirror (very laggy)", systemImage: "rectangle.on.rectangle")
+                            }
+                        }
+                    }
                 }
             } header: {
                 Text("Cast a video file")
@@ -52,6 +64,7 @@ struct TVScreen: View {
                 Text("Keep this app open while it plays. The TV pulls the video from your iPhone.")
             }
 
+            if model.live { mirror }
             if !model.title.isEmpty { remote }
             if !tv.rc.isEmpty { volume }
 
@@ -64,6 +77,7 @@ struct TVScreen: View {
         .notes(runner)
         .sheet(isPresented: $showLog) { LogView() }
         .task { await model.poll() }
+        .task { await model.watchMirror() }
         .onChange(of: photo) { _, item in
             guard let item else { return }
             photo = nil
@@ -84,6 +98,25 @@ struct TVScreen: View {
                 }
             case .failure(let e): runner.show(e.localizedDescription, error: true)
             }
+        }
+    }
+
+    private var mirror: some View {
+        Section {
+            HStack(spacing: 12) {
+                Image(systemName: "rectangle.on.rectangle").font(.title3).foregroundStyle(Theme.gold).frame(width: 30)
+                Text(model.mirrorStep ?? (model.mirroring ? "Your screen is on the TV" : "Your screen isn't on the TV"))
+                Spacer()
+                if model.mirrorStep != nil { ProgressView() }
+            }
+            if !model.mirroring && model.mirrorStep == nil {
+                Button { Haptic.tap(); model.startMirror() } label: { Label("Show my screen on the TV", systemImage: "tv") }
+            }
+            Button("Stop mirroring", role: .destructive) { model.stopMirror() }
+        } header: {
+            Text("Live screen mirror")
+        } footer: {
+            Text(model.mirroring ? "You can leave this app now. There's no sound, and the TV runs a couple of seconds behind." : "Stay in this app until your screen shows up. The TV opens YouTube first, that's normal.")
         }
     }
 
@@ -143,9 +176,9 @@ struct TVScreen: View {
             }
             HStack {
                 Spacer()
-                RemoteKey(icon: "speaker.minus.fill", label: "Down", size: 54, repeats: true) { step(-1) }
-                Spacer()
                 RemoteKey(icon: muted ? "speaker.wave.2.fill" : "speaker.slash.fill", label: muted ? "Unmute" : "Mute", size: 54) { model.toggleMute() }
+                Spacer()
+                RemoteKey(icon: "speaker.minus.fill", label: "Down", size: 54, repeats: true) { step(-1) }
                 Spacer()
                 RemoteKey(icon: "speaker.plus.fill", label: "Up", size: 54, repeats: true) { step(1) }
                 Spacer()

@@ -4,7 +4,7 @@
   "bundleIdentifier": "com.mrlttec.cast",
   "developerName": "MrLTTec",
   "subtitle": "Send videos from your iPhone to your TV.",
-  "localizedDescription": "Cast videos from Photos or Files to TVs on your Wi-Fi, even older smart TVs that don't have AirPlay. Find your TV, tap Connect and pick a video. Includes a remote with play, pause, stop, skip and volume, and can convert videos that old TVs can't show. Works over DLNA with no account or internet needed.",
+  "localizedDescription": "Cast videos from Photos or Files to TVs on your Wi-Fi, even older smart TVs that don't have AirPlay. Find your TV, tap Connect and pick a video. Includes a remote with play, pause, stop, skip and volume, and can convert videos that old TVs can't show. Can also show your live iPhone screen on some TVs (very laggy, no sound). Works over your own Wi-Fi with no account needed.",
   "tintColor": "#8B5E3C",
   "category": "photo-video",
   "minOSVersion": "26.0",

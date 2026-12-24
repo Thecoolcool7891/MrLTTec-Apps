@@ -6,10 +6,14 @@ let package = Package(
     name: "MrLTTecCast",
     platforms: [.iOS("26.0")],
     products: [
-        // xtool wants exactly one library product: the app itself.
-        .library(name: "MrLTTecCast", targets: ["MrLTTecCast"]),
+        .library(name: "MrLTTecCast", targets: ["MrLTTecCast"]),           // the app
+        .library(name: "ScreenBroadcast", targets: ["ScreenBroadcast"]),   // the screen mirror extension
     ],
     targets: [
         .target(name: "MrLTTecCast", swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(name: "ScreenBroadcast", swiftSettings: [.swiftLanguageMode(.v5)], linkerSettings: [
+            // iOS starts SampleHandler by name, so nothing refers to it and the linker would throw it away.
+            .unsafeFlags(["-Xlinker", "-u", "-Xlinker", "_OBJC_CLASS_$_SampleHandler"]),
+        ]),
     ]
 )

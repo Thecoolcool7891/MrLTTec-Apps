@@ -186,6 +186,34 @@ enum Mp4 {
     }
 }
 
+// MARK: - The TV's browser (Chrome debug port 9222)
+
+enum DebugPort {
+    enum Found: Equatable {
+        case closed
+        case busy              // a page is there, but something else is already controlling it
+        case page(String)      // its WebSocket address
+    }
+
+    /// Picks the YouTube page (or our own mirror page, or whatever page is open) from /json/list.
+    static func pick(_ json: String, ip: String) -> Found {
+        guard let list = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [[String: Any]] else { return .closed }
+        let pages = list.filter { ($0["type"] as? String ?? "page") == "page" }
+        func has(_ s: String) -> [String: Any]? { pages.first { ($0["url"] as? String ?? "").contains(s) } }
+        guard let p = has("youtube.com/tv") ?? has(":8899/") ?? pages.first else { return .closed }
+        guard let ws = p["webSocketDebuggerUrl"] as? String, let c = URLComponents(string: ws), !c.path.isEmpty else { return .busy }
+        return .page("ws://\(ip):9222\(c.path)")     // some TVs say "localhost" here
+    }
+
+    static func navigate(_ url: String) -> String {
+        "{\"id\":1,\"method\":\"Page.navigate\",\"params\":{\"url\":\"\(url)\"}}"
+    }
+
+    static func isAnswer(_ s: String) -> Bool {
+        ((try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any])?["id"] as? Int == 1
+    }
+}
+
 // MARK: - Time
 
 enum Clock {

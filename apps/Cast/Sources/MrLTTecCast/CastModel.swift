@@ -16,6 +16,13 @@ final class CastModel: ObservableObject {
     @Published var title = ""                 // the video on the TV, "" = none
     @Published var canConvert = false         // the current video hasn't been converted yet
 
+    // Live screen mirror
+    @Published var live = false               // iOS is broadcasting the screen
+    @Published var mirroring = false          // and the TV is showing it
+    @Published var mirrorStep: String?
+    private var mirrorTask: Task<Void, Never>?
+    private var sawItOff = false
+
     // Remote
     @Published var st = PlayState()
     @Published var volume = 0.0
@@ -95,6 +102,8 @@ final class CastModel: ObservableObject {
 
     func disconnect() {
         cancelCast()
+        if live || mirroring { stopMirror() }
+        sawItOff = false
         MediaServer.shared.stopSharing()
         title = ""
         connected = nil
@@ -181,6 +190,60 @@ final class CastModel: ObservableObject {
         try? await Task.sleep(for: .seconds(8))
         guard castId == id, !Task.isCancelled, !title.isEmpty, MediaServer.shared.requests == 0 else { return }
         runner.show("The TV took the command but never asked this iPhone for the video. Check that both are on the same Wi-Fi (not a guest network) and that Local Network is on for this app in Settings.", error: true)
+    }
+
+    // MARK: Live screen mirror
+
+    /// Watches for iOS starting or stopping the broadcast; the app isn't told about it any other way.
+    func watchMirror() async {
+        while !Task.isCancelled {
+            let on = await Mirror.status() != nil
+            if Task.isCancelled { return }
+            if on != live {
+                withAnimation { live = on }
+                CastLog.add(on ? "Screen broadcast started" : "Screen broadcast ended")
+                if on && sawItOff { startMirror() }
+                if !on { mirrorTask?.cancel(); withAnimation { mirroring = false; mirrorStep = nil } }
+            }
+            if !on { sawItOff = true }
+            try? await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    func startMirror() {
+        guard let tv = connected, mirrorStep == nil else { return }
+        mirrorStep = "Starting…"
+        mirrorTask = Task {
+            do {
+                if !title.isEmpty || working != nil {
+                    cancelCast()
+                    try? await Dlna.transport(tv, "Stop")
+                    MediaServer.shared.stopSharing()
+                    withAnimation { title = "" }
+                }
+                guard let s = await Mirror.status() else { throw AppError("The screen broadcast stopped.") }
+                try await Mirror.show(on: tv, token: s.token) { self.mirrorStep = $0 }
+                try Task.checkCancellation()
+                withAnimation { mirroring = true; mirrorStep = nil }
+                Haptic.success()
+            } catch {
+                if Task.isCancelled || error is CancellationError { return }
+                withAnimation { mirrorStep = nil }
+                Haptic.error()
+                runner.show(error.localizedDescription, error: true)
+            }
+        }
+    }
+
+    func stopMirror() {
+        mirrorTask?.cancel()
+        let wasOn = mirroring || mirrorStep != nil
+        withAnimation { mirroring = false; mirrorStep = nil }
+        let tv = connected
+        Task {
+            await Mirror.stopBroadcast()
+            if wasOn, let tv { await Mirror.clearTV(tv) }
+        }
     }
 
     // MARK: Remote

@@ -11,6 +11,10 @@ enum Http {
     struct Answer {
         let status: Int
         let text: String
+        var headers: [AnyHashable: Any] = [:]
+        func header(_ name: String) -> String? {
+            headers.first { ($0.key as? String)?.caseInsensitiveCompare(name) == .orderedSame }?.value as? String
+        }
     }
 
     /// Returns whatever the device answers, error statuses included. Throws only when it can't be reached.
@@ -22,7 +26,8 @@ enum Http {
         for (k, v) in headers { r.setValue(v, forHTTPHeaderField: k) }
         do {
             let (data, resp) = try await session.data(for: r)
-            return Answer(status: (resp as? HTTPURLResponse)?.statusCode ?? 0, text: String(decoding: data, as: UTF8.self))
+            let h = resp as? HTTPURLResponse
+            return Answer(status: h?.statusCode ?? 0, text: String(decoding: data, as: UTF8.self), headers: h?.allHeaderFields ?? [:])
         } catch let e as URLError where e.code == .timedOut {
             throw AppError("The TV didn't answer in time.")
         } catch let e as URLError where e.code == .cancelled {

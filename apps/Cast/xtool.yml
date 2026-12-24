@@ -1,4 +1,9 @@
 version: 1
 bundleID: com.mrlttec.cast
+product: MrLTTecCast
 infoPath: Info.plist
 iconPath: icon.png
+extensions:
+  - product: ScreenBroadcast
+    bundleID: com.mrlttec.cast.ScreenBroadcast
+    infoPath: Broadcast-Info.plist

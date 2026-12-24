@@ -24,7 +24,19 @@ final class CastLog: ObservableObject {
         }
     }
 
-    func clear() { lines = [] }
+    private var cleared: [Line] = []
+    var canBringBack: Bool { !cleared.isEmpty }
+
+    func clear() {
+        cleared = Array((cleared + lines).suffix(400))
+        lines = []
+    }
+
+    /// Undoes Clear.
+    func bringBack() {
+        lines = cleared + lines
+        cleared = []
+    }
 
     static let clock: DateFormatter = {
         let f = DateFormatter()
