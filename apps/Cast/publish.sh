@@ -25,4 +25,5 @@ rm -f $D/app.json
 git add $D source.json
 git commit -q -m "MrLTTec Cast $VERSION: $NOTES" -m "${TRAILER:-}"
 git push -q origin HEAD:main
-echo "Published MrLTTec Cast $VERSION. The workflow now refreshes the uncached source link."
+gh release upload source source.json -R "$GITHUB_REPOSITORY" --clobber   # the uncached link Flare reads
+echo "Published MrLTTec Cast $VERSION"
