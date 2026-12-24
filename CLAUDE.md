@@ -63,6 +63,12 @@ git checkout main && git pull && git merge my-feature && git push
 Git Credential Manager holds the GitHub login. If a push fails with "could not read Username", run `git push` once in an
 interactive terminal so the browser sign-in can pop up; after that pushes work non-interactively. `gh` CLI is not installed.
 
+## Apps built with xtool (not by GitHub)
+
+**MrLTTec Cast** (`apps/Cast`, `com.mrlttec.cast`, sends videos to DLNA TVs) is a Swift package built with xtool in WSL.
+Its metadata is `xtool-app.json` instead of `app.json`, so the workflow skips building it. Don't add an `app.json` or `project.yml`.
+To ship: raise both versions in `apps/Cast/Info.plist`, then in WSL run `bash apps/Cast/publish.sh "What's new"`.
+
 ## News (shows in the store's News tab)
 
 Edit `news/news.json` (newest can go anywhere; it's sorted by date) and put pictures in `news/images/` (about 1200×600 PNG).

@@ -561,6 +561,39 @@
       "versionDescription": "TownCarRemote: press and hold, test mode, distance meter, activity log, ESP32 health, phones list, built-in firmware 3.1 update",
       "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/TownCarRemote-v3.0.45/TownCarRemote-3.0.45.ipa",
       "size": 1280249
+    },
+    {
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-12-24T20:23:55Z",
+          "localizedDescription": "First version: send videos from your iPhone to your TV",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Cast-v1.0.0/MrLTTecCast-1.0.0.ipa",
+          "size": 1173707,
+          "minOSVersion": "26.0"
+        }
+      ],
+      "name": "MrLTTec Cast",
+      "bundleIdentifier": "com.mrlttec.cast",
+      "developerName": "MrLTTec",
+      "subtitle": "Send videos from your iPhone to your TV.",
+      "localizedDescription": "Cast videos from Photos or Files to TVs on your Wi-Fi, even older smart TVs that don't have AirPlay. Find your TV, tap Connect and pick a video. Includes a remote with play, pause, stop, skip and volume, and can convert videos that old TVs can't show. Works over DLNA with no account or internet needed.",
+      "iconURL": "https://raw.githubusercontent.com/Thecoolcool7891/MrLTTec-Apps/main/apps/Cast/icon.png",
+      "tintColor": "#8B5E3C",
+      "category": "photo-video",
+      "screenshots": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Finds the TVs on your Wi-Fi and sends your videos to them."
+        }
+      },
+      "version": "1.0.0",
+      "versionDate": "2026-12-24T20:23:55Z",
+      "versionDescription": "First version: send videos from your iPhone to your TV",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Cast-v1.0.0/MrLTTecCast-1.0.0.ipa",
+      "size": 1173707
     }
   ],
   "news": [
