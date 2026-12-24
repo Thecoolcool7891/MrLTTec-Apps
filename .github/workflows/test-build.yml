@@ -26,6 +26,7 @@ jobs:
           FAILED=""
           for DIR in apps/*/; do
             APP=$(basename "$DIR")
+            [ -f "$DIR/app.json" ] || { echo "$APP is built with xtool, skipping"; continue; }
             SCHEME=$(python3 -c "import json; print(json.load(open('$DIR/app.json'))['scheme'])")
             echo "::group::$APP"
             set +e
