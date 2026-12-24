@@ -565,6 +565,15 @@
     {
       "versions": [
         {
+          "version": "1.3.0",
+          "buildVersion": "4",
+          "date": "2026-12-24T23:01:07Z",
+          "localizedDescription": "New: Send through a PC. Send a video to a PC running MrLTTec Cast PC, then pick a TV that isn't on the Wi-Fi and control it from your iPhone.",
+          "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Cast-v1.3.0/MrLTTecCast-1.3.0.ipa",
+          "size": 2728649,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.2.0",
           "buildVersion": "3",
           "date": "2026-12-24T20:55:39Z",
@@ -607,11 +616,11 @@
           "NSLocalNetworkUsageDescription": "Finds the TVs on your Wi-Fi and sends your videos to them."
         }
       },
-      "version": "1.2.0",
-      "versionDate": "2026-12-24T20:55:39Z",
-      "versionDescription": "Open a website on the TV with your iPhone as the trackpad and keyboard, plus WASD and arrow keys. Live screen mirror now goes over DLNA. New button to take a video off the TV.",
-      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Cast-v1.2.0/MrLTTecCast-1.2.0.ipa",
-      "size": 2165633
+      "version": "1.3.0",
+      "versionDate": "2026-12-24T23:01:07Z",
+      "versionDescription": "New: Send through a PC. Send a video to a PC running MrLTTec Cast PC, then pick a TV that isn't on the Wi-Fi and control it from your iPhone.",
+      "downloadURL": "https://github.com/Thecoolcool7891/MrLTTec-Apps/releases/download/Cast-v1.3.0/MrLTTecCast-1.3.0.ipa",
+      "size": 2728649
     }
   ],
   "news": [

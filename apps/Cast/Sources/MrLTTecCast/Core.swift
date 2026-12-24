@@ -292,3 +292,41 @@ enum Clock {
         s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
     }
 }
+
+// MARK: - Sending through a PC
+
+/// What MrLTTec Cast PC (the Windows app) says and wants to hear.
+enum PCText {
+    static let port: UInt16 = 8895
+
+    struct Hello: Codable, Equatable { var app: String; var id: String; var name: String; var paired: Bool }
+    struct Target: Codable, Identifiable, Hashable { var id: String; var name: String; var kind: String }   // kind: "screen" = already connected
+    struct Targets: Codable { var looking: Bool; var targets: [Target] }
+    struct State: Codable, Equatable {
+        var phase = "idle"           // idle, ready, connecting, on, error
+        var title = "", target = "", message = ""
+        var volume = 1.0, position = 0.0, duration = 0.0
+        var playing = false, ended = false
+    }
+    struct Key: Codable { var key: String }
+    struct Problem: Codable { var error: String }
+
+    static func hello(_ d: Data) -> Hello? {
+        guard let h = try? JSONDecoder().decode(Hello.self, from: d), h.app == "MrLTTec Cast PC", !h.id.isEmpty else { return nil }
+        return h
+    }
+
+    static func url(_ ip: String, _ path: String, _ query: [(String, String)] = []) -> URL? {
+        guard isPrivateIp(ip) else { return nil }
+        // Strict on purpose: a "+" or "&" in a video's name must arrive as it is.
+        let ok = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+        let q = query.map { "\($0)=\($1.addingPercentEncoding(withAllowedCharacters: ok) ?? "")" }.joined(separator: "&")
+        return URL(string: "http://\(ip):\(port)\(path)" + (q.isEmpty ? "" : "?" + q))
+    }
+
+    /// Only the digits of a typed code; nil when there aren't six.
+    static func code(_ typed: String) -> String? {
+        let d = typed.filter { $0.isASCII && $0.isNumber }
+        return d.count == 6 ? d : nil
+    }
+}

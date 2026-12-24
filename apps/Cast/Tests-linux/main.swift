@@ -74,6 +74,12 @@ check(ev(WebText.typed("\n")) == ["rawKeyDown:13", "char:\r", "keyUp:13"] && ev(
 check(ev(WebText.press(WebText.left)) == ["rawKeyDown:37"] && ev(WebText.release(WebText.w)) == ["keyUp:87"], "held keys")
 let tabs = "[{\"type\":\"page\",\"url\":\"http://x\",\"webSocketDebuggerUrl\":\"ws://localhost:9222/devtools/page/A\"},{\"type\":\"page\",\"url\":\"http://busy\"},{\"type\":\"page\",\"url\":\"https://www.youtube.com/tv\",\"webSocketDebuggerUrl\":\"ws://h/devtools/page/B\"}]"
 check(WebText.sockets(tabs, ip: "10.0.0.2") == ["ws://10.0.0.2:9222/devtools/page/B", "ws://10.0.0.2:9222/devtools/page/A"] && WebText.sockets("oops", ip: "1").isEmpty, "finds the TV's pages, YouTube first")
+let pcState = #"{"phase":"on","title":"My clip \u00e9","target":"Pretend TV","message":"","volume":0.35,"position":0.9729747,"duration":30,"playing":true,"ended":false}"#
+let ps = try? JSONDecoder().decode(PCText.State.self, from: Data(pcState.utf8))
+check(ps?.phase == "on" && ps?.title == "My clip é" && ps?.duration == 30 && ps?.playing == true, "reads what the PC app says")
+check(PCText.hello(Data(#"{"app":"MrLTTec Cast PC","id":"ab","name":"DEN","version":"1.0.0","paired":false}"#.utf8))?.name == "DEN" && PCText.hello(Data(#"{"app":"x","id":"a","name":"b","paired":true}"#.utf8)) == nil, "only the PC app counts as a PC")
+check(PCText.url("192.168.1.5", "/video", [("ext", "mp4"), ("title", "a+b & c?é")])?.absoluteString == "http://192.168.1.5:8895/video?ext=mp4&title=a%2Bb%20%26%20c%3F%C3%A9" && PCText.url("8.8.8.8", "/state") == nil, "PC addresses, home network only")
+check(PCText.code("123 456") == "123456" && PCText.code("12345") == nil && PCText.code("") == nil, "pairing codes")
 if a.count > 1 && a[1] == "js" {
     let js = ["where": WebText.whereJs, "pointer": WebText.pointerJs(x: 100, y: 120), "scroll": WebText.scrollJs(x: 100, y: 120, dx: 0, dy: 150), "sametab": WebText.sameTabJs(x: 100, y: 120)]
     let keys = WebText.typed("a1! é\n") + WebText.press(WebText.w) + WebText.press(WebText.w, again: true) + WebText.release(WebText.w) + WebText.press(WebText.left) + WebText.release(WebText.left) + WebText.press(WebText.delete)

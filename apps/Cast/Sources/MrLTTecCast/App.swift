@@ -17,6 +17,7 @@ struct MrLTTecCastApp: App {
 struct HomeView: View {
     @ObservedObject var model: CastModel
     @ObservedObject var runner: Runner
+    @StateObject private var pc = PCModel()
     @State private var picked: TV?
     @State private var adding = false
     @State private var ip = ""
@@ -58,6 +59,12 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                     }
+                }
+
+                Section {
+                    NavigationLink { PCScreen(model: pc, runner: pc.runner) } label: { Label("Send through a PC", systemImage: "desktopcomputer") }
+                } footer: {
+                    Text("For TVs that aren't on the Wi-Fi.")
                 }
 
                 Section {

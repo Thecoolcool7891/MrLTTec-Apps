@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key><string>MrLTTec Cast</string>
-	<key>CFBundleShortVersionString</key><string>1.2.0</string>
-	<key>CFBundleVersion</key><string>3</string>
+	<key>CFBundleShortVersionString</key><string>1.3.0</string>
+	<key>CFBundleVersion</key><string>4</string>
 	<key>UIDeviceFamily</key><array><integer>1</integer></array>
 	<key>UILaunchScreen</key><dict/>
 	<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
 	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
-	<key>NSLocalNetworkUsageDescription</key><string>MrLTTec Cast finds the TVs on your Wi-Fi and sends your videos to them.</string>
+	<key>NSLocalNetworkUsageDescription</key><string>MrLTTec Cast finds the TVs and PCs on your Wi-Fi and sends your videos to them.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key><true/>
